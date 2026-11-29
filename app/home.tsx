@@ -78,7 +78,7 @@ const s = StyleSheet.create({
   tryChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: c.lime, borderRadius: 16, borderWidth: 1.5, borderColor: c.ink, paddingHorizontal: 12, height: 32 }, tryText: { color: c.ink, fontSize: 12, fontWeight: '600' },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4, marginTop: 24, marginBottom: 12 },
   sectionTitle: { color: c.ink, fontSize: 18, fontWeight: '700', letterSpacing: -0.3 }, sectionLink: { color: c.blue, fontSize: 12, fontWeight: '600' },
-  carousel: { marginHorizontal: -16 }, carouselContent: { paddingHorizontal: 16, gap: 10 },
+  carousel: { marginHorizontal: -16, flexGrow: 0 }, carouselContent: { paddingHorizontal: 16, gap: 10 },
   dish: { width: 150, borderRadius: 24, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.line, paddingTop: 10, paddingHorizontal: 12, paddingBottom: 12 },
   dishImage: { alignSelf: 'center', marginBottom: 4 },
   dishName: { color: c.ink, fontSize: 15, fontWeight: '600' }, dishMeta: { color: c.muted, fontSize: 11, marginTop: 2 },

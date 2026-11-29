@@ -46,7 +46,7 @@ const s = StyleSheet.create({
   title: { color: c.ink, fontSize: 26, lineHeight: 29, fontWeight: '800', letterSpacing: -0.6, marginTop: 8, paddingHorizontal: 4 },
   lead: { color: c.muted, fontSize: 13, lineHeight: 19, paddingHorizontal: 4 },
   search: { height: 48, borderRadius: 16, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.white, paddingHorizontal: 14, fontSize: 14, color: c.ink },
-  chipRow: { marginHorizontal: -16 }, chips: { paddingHorizontal: 16, gap: 6 },
+  chipRow: { marginHorizontal: -16, flexGrow: 0 }, chips: { paddingHorizontal: 16, gap: 6 },
   chip: { height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.white, paddingHorizontal: 12, justifyContent: 'center' }, chipOn: { backgroundColor: c.ink },
   chipText: { color: c.ink, fontSize: 12, fontWeight: '600' },
   list: { gap: 8, marginTop: 4 },
