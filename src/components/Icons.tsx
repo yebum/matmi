@@ -1,0 +1,22 @@
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+export type IconName = 'home' | 'camera' | 'user' | 'back' | 'close' | 'bookmark' | 'check' | 'chevron' | 'play' | 'image' | 'rotate' | 'warn' | 'sparkle';
+
+export function Icon({ name, size = 22, color = '#111214', fill = false }: { name: IconName; size?: number; color?: string; fill?: boolean }) {
+  const common = { fill: 'none', stroke: color, strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return <Svg width={size} height={size} viewBox="0 0 24 24">
+    {name === 'home' && <Path d="M4 11l8-7 8 7v9H4z" {...common} />}
+    {name === 'camera' && <><Rect x={3} y={7} width={18} height={13} rx={3} {...common} /><Circle cx={12} cy={13.5} r={3.5} {...common} /><Path d="M9 7l1.5-3h3L15 7" {...common} /></>}
+    {name === 'user' && <><Circle cx={12} cy={8} r={4} {...common} /><Path d="M4 21c1-4 4-6 8-6s7 2 8 6" {...common} /></>}
+    {name === 'back' && <Path d="M15 5l-7 7 7 7" {...common} strokeWidth={2.2} />}
+    {name === 'close' && <Path d="M6 6l12 12M18 6L6 18" {...common} strokeWidth={2.2} />}
+    {name === 'bookmark' && <Path d="M6 3h12v18l-6-4-6 4z" {...common} strokeWidth={2} fill={fill ? color : 'none'} />}
+    {name === 'check' && <Path d="M5 12.5l4.5 4.5L19 7" {...common} strokeWidth={2.8} />}
+    {name === 'chevron' && <Path d="M9 5l7 7-7 7" {...common} strokeWidth={2.2} />}
+    {name === 'play' && <Path d="M7 4.5v15l13-7.5z" fill={color} />}
+    {name === 'image' && <><Rect x={3} y={4} width={18} height={16} rx={3} {...common} /><Circle cx={9} cy={10} r={2} {...common} /><Path d="M21 16l-5-5-9 9" {...common} /></>}
+    {name === 'rotate' && <><Path d="M20 12a8 8 0 1 1-2.3-5.7" {...common} strokeWidth={2.2} /><Path d="M20 4v5h-5" {...common} strokeWidth={2.2} /></>}
+    {name === 'warn' && <><Circle cx={12} cy={12} r={9} {...common} strokeWidth={2} /><Path d="M12 7v6M12 16.5v.5" {...common} strokeWidth={2.2} /></>}
+    {name === 'sparkle' && <Path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill={color} />}
+  </Svg>;
+}

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SupportedFood } from '../data/supportedFoods';
 import { findAvailableModel, type AvailableModel } from '../features/modelAssets';
-import { colors as c } from '../theme';
+import { colors as c, dishImage } from '../theme';
+import { Icon } from './Icons';
 
 type ViewerElement = HTMLElement & { canActivateAR: boolean; activateAR: () => Promise<void> };
 type ARStatusEvent = Event & { detail?: { status?: string } };
@@ -12,7 +13,7 @@ function isIOSDevice(): boolean {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-export function FoodModelPreview({ food }: { food: SupportedFood }) {
+export function FoodModelPreview({ food, height = 330 }: { food: SupportedFood; height?: number }) {
   const [resolved, setResolved] = useState<{ foodId: string; asset: AvailableModel | null } | null>(null);
   const [stage, setStage] = useState<'checking' | 'loading' | 'ready' | 'error'>('checking');
   const [arAvailable, setArAvailable] = useState(false);
@@ -47,6 +48,14 @@ export function FoodModelPreview({ food }: { food: SupportedFood }) {
       element.setAttribute('alt', `Interactive 3D preview of ${food.name}`);
       element.setAttribute('camera-controls', '');
       element.setAttribute('shadow-intensity', '1');
+      element.setAttribute('shadow-softness', '0.9');
+      element.setAttribute('camera-orbit', '30deg 62deg auto');
+      element.setAttribute('field-of-view', '26deg');
+      element.setAttribute('interaction-prompt', 'none');
+      element.setAttribute('auto-rotate', '');
+      element.setAttribute('auto-rotate-delay', '2500');
+      element.setAttribute('rotation-per-second', '14deg');
+      element.style.setProperty('--poster-color', 'transparent');
       element.setAttribute('ar', '');
       element.setAttribute('ar-modes', 'webxr scene-viewer quick-look');
       if (asset.iosSrc) element.setAttribute('ios-src', asset.iosSrc);
@@ -68,14 +77,28 @@ export function FoodModelPreview({ food }: { food: SupportedFood }) {
     };
   }, [asset?.src, asset?.iosSrc, food.name, retry]);
 
-  if (!asset) return null;
-  return <View style={s.card}><Text style={s.label}>EXPLORE IN 3D</Text><View style={s.stage}>
-    <div ref={hostRef} style={{ width: '100%', height: '100%' }} />
-    {stage === 'loading' && <Text style={[s.status, s.overlay]}>Loading 3D preview…</Text>}
-    {stage === 'error' && <View style={s.error}><Text style={s.status}>The 3D preview could not load.</Text><Pressable accessibilityRole="button" onPress={() => { setStage('loading'); setRetry(value => value + 1); }}><Text style={s.retry}>Try again</Text></Pressable></View>}
-  </View><Text style={s.hint}>Drag to rotate · Pinch or scroll to zoom</Text>
-    {stage === 'ready' && (arAvailable ? <Pressable accessibilityRole="button" onPress={() => viewerRef.current?.activateAR().catch(() => setArAvailable(false))} style={s.arButton}><Text style={s.arText}>View in AR</Text></Pressable> : <Text style={s.fallback}>{fallback}</Text>)}
+  const showPoster = stage !== 'ready';
+  return <View style={[s.stage, { height }]}>
+    <View pointerEvents="none" style={s.turntable} />
+    {showPoster && <View pointerEvents="none" style={s.posterWrap}><Image source={{ uri: dishImage(food.id) }} resizeMode="contain" style={s.poster} accessibilityLabel={`${food.name}`} /></View>}
+    {asset && <div ref={hostRef} style={{ position: 'absolute', inset: 0, opacity: stage === 'ready' ? 1 : 0, transition: 'opacity .5s ease' }} />}
+    <View style={s.bar} pointerEvents="box-none">
+      {stage === 'error' ? <Pressable accessibilityRole="button" onPress={() => { setStage('loading'); setRetry(value => value + 1); }} style={s.pill}><Text style={s.pillText}>3D unavailable · Try again</Text></Pressable>
+        : <View style={s.pill}><Icon name="rotate" size={12} color={c.blue} /><Text style={s.pillText}>{stage === 'ready' ? 'Drag to rotate' : asset ? 'Loading 3D…' : 'Preview'}</Text></View>}
+      {stage === 'ready' && arAvailable && <Pressable accessibilityRole="button" onPress={() => viewerRef.current?.activateAR().catch(() => setArAvailable(false))} style={[s.pill, s.arPill]}><Text style={[s.pillText, { color: c.ink }]}>View in AR</Text></Pressable>}
+    </View>
+    {stage === 'ready' && !arAvailable && <Text accessibilityLabel={fallback} style={s.srOnly}>{fallback}</Text>}
   </View>;
 }
 
-const s = StyleSheet.create({ card: { backgroundColor: c.lavender, borderRadius: 24, padding: 16, marginBottom: 13 }, label: { color: c.blue, fontSize: 11, fontWeight: '600', marginBottom: 10 }, stage: { height: 280, borderRadius: 18, overflow: 'hidden', backgroundColor: c.white, justifyContent: 'center' }, status: { color: c.muted, fontSize: 12, textAlign: 'center' }, overlay: { position: 'absolute', alignSelf: 'center' }, error: { position: 'absolute', alignSelf: 'center', gap: 10 }, retry: { color: c.blue, fontSize: 12, fontWeight: '600', textAlign: 'center' }, hint: { color: c.muted, fontSize: 11, marginTop: 10 }, arButton: { height: 44, borderRadius: 14, backgroundColor: c.blue, alignItems: 'center', justifyContent: 'center', marginTop: 12 }, arText: { color: c.white, fontSize: 13, fontWeight: '600' }, fallback: { color: c.muted, fontSize: 11, lineHeight: 15, marginTop: 10 } });
+const s = StyleSheet.create({
+  stage: { width: '100%', overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: c.lavender, backgroundImage: 'radial-gradient(90% 80% at 50% 58%, #FFFFFF 0%, #EEF0FF 62%)' } as object,
+  turntable: { position: 'absolute', left: '14%', right: '14%', bottom: '17%', height: 64, borderRadius: 200, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(79,99,246,0.45)' },
+  posterWrap: { position: 'absolute', left: 0, right: 0, top: 54, bottom: 40, alignItems: 'center', justifyContent: 'center' },
+  poster: { width: '78%', height: '100%' },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 14, flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: c.white, borderRadius: 13, paddingHorizontal: 10, height: 26 },
+  arPill: { backgroundColor: c.lime, borderWidth: 1.5, borderColor: c.ink },
+  pillText: { color: c.blue, fontSize: 11, fontWeight: '600' },
+  srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
+});

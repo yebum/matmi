@@ -67,7 +67,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const saveDishToTry = (id: string) => {
     if (!getSupportedFood(id)) return;
     setSelectedDishId(id);
-    setSavedScans(current => current.some(scan => scan.dishId === id) ? current : [{ place: 'Menu scan', date: new Date().toLocaleDateString(), dishId: id }, ...current]);
+    // Bookmark toggle: a second tap removes the dish from Saved.
+    setSavedScans(current => current.some(scan => scan.dishId === id) ? current.filter(scan => scan.dishId !== id) : [{ place: 'Menu scan', date: new Date().toLocaleDateString(), dishId: id }, ...current]);
   };
   const savedDishIds = useMemo(() => savedScans.map(scan => scan.dishId), [savedScans]);
   return <Context.Provider value={{

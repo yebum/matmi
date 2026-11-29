@@ -17,6 +17,21 @@ npm run preview:web
 
 Open the local URL shown by Expo. On Home, **Scan a menu** opens the in-app live camera scanner. It requests the rear camera through `getUserMedia`, samples the central guide region at most once per completed OCR job, and places one active 3D model above confirmed menu text. Tapping the active model or label opens Food Lens. Camera tracks and the live OCR worker stop when the scanner loses focus. If camera access fails, **Upload menu photo** and **Take a photo instead** use the existing file picker path. Photo selection shows a preview and **Analyze image** continues through the existing four-language still-image OCR and results screens. Image selection is limited to valid, loadable images under 15 MB.
 
+## Sample menu demo
+
+`/scanner?mode=demo` (also **Try a sample menu** on Welcome and the sample-menu card on Home) replaces the camera with a printed street-food menu. `src/components/SampleMenuScan.tsx` reads it line by line with the same `detectSupportedFoods` recognizer the OCR path uses, so the five supported dishes get Taste Match badges and the unsupported Kürtőskalács line stays unmatched. Tapping a dish opens Food Lens. No camera permission, network OCR, or upload is involved.
+
+## UI refresh and backup
+
+The UI follows the Figma page “MATMI · UI Refresh v1” (cream base, ink outlines, brand blue + lime, Bricolage Grotesque headlines). Tokens are in `src/theme.ts`; shared controls in `src/components/UI.tsx` and `src/components/Icons.tsx`.
+
+The previous UI is preserved:
+
+- git tag `matmi-ui-v0-backup` and branch `legacy-ui` (commit `5b2e6d2`)
+- a frozen static copy at <https://matmi-legacy.vercel.app> (Vercel project `matmi-legacy`, built from that tag)
+
+To roll production back, either promote the old deployment in Vercel (**matmi → Deployments → the 2026-10-01 production deployment → Promote**), or restore the code: `git revert --no-edit <refresh-merge-commit>` (or `git checkout matmi-ui-v0-backup -- . && git commit`) and push to `master`.
+
 ## OCR and recognition
 
 `src/services/ocr/ocrService.ts` defines the OCR interface and a Tesseract.js browser adapter. It runs OCR on the user's device, using English, Vietnamese, Korean, and Thai language data. The library downloads its worker, WebAssembly core, and language data over HTTPS on first use, so first scans can take longer and scanning requires a network connection unless those assets are later self-hosted. OCR failure or timeout shows a retryable error; no sample text is substituted.
@@ -53,7 +68,7 @@ Use the Hexagon Vercel team and `matmi` as the project name when importing <http
 
 Place real food assets at `public/models/<food-id>.glb` and, for iOS AR, `public/models/<food-id>.usdz`. The five IDs are `tteokbokki`, `pho`, `pad-thai`, `nasi-goreng`, and `langos`. `SupportedFood.model3d` and `model3dIOS` can override these paths. After adding files, rebuild and redeploy. The detail page reads the first bytes of each candidate to distinguish real GLB/USDZ files from the SPA's HTML fallback for missing paths. Only then does it load the separate `<model-viewer>` bundle. The viewer supports drag rotation, zoom, loading/error states, and a device-gated AR button. Android uses WebXR or Scene Viewer; iOS Quick Look is offered only when a USDZ asset exists. Unsupported devices retain 3D and show an AR fallback message.
 
-Five real GLB food assets are included at the conventional paths. They were copied from the supplied source files without modification. Lángos is the first intended AR test target. No USDZ assets are included, so iOS Quick Look is not available yet. AR still requires validation on a suitable physical device; native Expo rendering is outside this web MVP, and menu image input is intentionally web-specific.
+Five real GLB food assets are included at the conventional paths. They were optimized from the supplied ~40 MB scans with glTF-Transform (`optimize --compress quantize --simplify-ratio 0.15 --texture-compress webp --texture-size 2048`), bringing each to 4–7 MB with no visible change at preview size; the originals remain at tag `matmi-ui-v0-backup`. Transparent renders of each dish live in `public/dishes/<food-id>.webp` and are used for cards and as the Food Lens poster while the 3D model loads. Lángos is the first intended AR test target. No USDZ assets are included, so iOS Quick Look is not available yet. AR still requires validation on a suitable physical device; native Expo rendering is outside this web MVP, and menu image input is intentionally web-specific.
 
 ## Physical mobile release check
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import Close from '../../assets/figma/close.svg';
 import { getSupportedFood } from '../data/supportedFoods';
 import { canvasBoxToVideo, detectLiveFoods, frameMapping, LiveDetectionTracker, scanGuide, videoBoxToViewport,
   type Box, type LiveFoodDetection } from '../features/liveScanner';
@@ -11,7 +10,8 @@ import { useProfile } from '../store/ProfileContext';
 import { colors as c } from '../theme';
 import { useMenuImageInput } from './MenuImageInput';
 import { LiveFoodModel } from './LiveFoodModel';
-import { PrimaryButton, Screen } from './UI';
+import { IconButton, PrimaryButton, Screen } from './UI';
+import { SampleMenuScan } from './SampleMenuScan';
 
 type CameraState = 'starting' | 'ready' | 'denied' | 'unavailable';
 type DebugState = { elapsedMs: number; rawText: string; confidence: number; detected: string; bbox: string };
@@ -25,6 +25,7 @@ export default function LiveScanner() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { selectedImage, clearImage, matchFor } = useProfile();
   const [photoMode, setPhotoMode] = useState(mode === 'photo' && !!selectedImage);
+  const [demoMode, setDemoMode] = useState(mode === 'demo');
   const [cameraState, setCameraState] = useState<CameraState>('starting');
   const [cameraMessage, setCameraMessage] = useState('Opening the camera…');
   const [ocrError, setOcrError] = useState<string | null>(null);
@@ -39,12 +40,13 @@ export default function LiveScanner() {
   const picker = useMenuImageInput(() => setPhotoMode(true));
 
   useEffect(() => { if (mode === 'photo' && selectedImage) setPhotoMode(true); }, [mode, selectedImage?.uri]);
+  useEffect(() => { if (mode === 'demo') setDemoMode(true); }, [mode]);
   useEffect(() => {
     setActiveId(current => current && detections.some(item => item.foodId === current) ? current : detections[0]?.foodId ?? null);
   }, [detections]);
 
   useFocusEffect(useCallback(() => {
-    if (photoMode) return;
+    if (photoMode || demoMode) return;
     let live = true;
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -133,7 +135,7 @@ export default function LiveScanner() {
       if (videoRef.current) { videoRef.current.pause(); videoRef.current.srcObject = null; }
       void ocr.close();
     };
-  }, [photoMode, cameraRetry]));
+  }, [photoMode, demoMode, cameraRetry]));
 
   const onViewportLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -151,9 +153,18 @@ export default function LiveScanner() {
     top: clamp(box.y + box.height + 5, 6, Math.max(6, viewport.height - 40)) });
   const activeLayout = active && scannerOverlayLayout(active.screenBox, viewport.width, viewport.height);
 
-  return <Screen contentStyle={s.root}>{picker.inputs}
-    <View style={s.header}><Pressable accessibilityLabel="Close scanner" onPress={() => router.push('/home')} style={s.close}><Close width={18} height={18} /></Pressable>
-      <Text style={s.headerTitle}>Menu Lens</Text><View style={{ width: 40 }} /></View>
+  const header = <View style={s.header}><IconButton icon="close" label="Close scanner" tone="glass" onPress={() => router.push('/home')} />
+    <Text style={s.headerTitle}>Menu Lens</Text>
+    {demoMode ? <View style={s.pill}><Text style={s.pillText}>Sample menu</Text></View>
+      : <Pressable accessibilityRole="button" onPress={() => { setPhotoMode(false); setDemoMode(true); }} style={[s.pill, s.pillOutline]}><Text style={[s.pillText, { color: c.lime }]}>Try sample</Text></Pressable>}</View>;
+
+  if (demoMode) return <Screen dark scroll={false} contentStyle={s.root}>{header}
+    <SampleMenuScan matchFor={matchFor} onOpen={openDetail} />
+    <Pressable accessibilityRole="button" onPress={() => { setDemoMode(false); setCameraRetry(value => value + 1); }} style={s.subtle}><Text style={s.subtleText}>Use my camera instead</Text></Pressable>
+  </Screen>;
+
+  return <Screen dark scroll={false} contentStyle={s.root}>{picker.inputs}
+    {header}
     <View style={s.viewport} onLayout={onViewportLayout}>
       {photoMode && selectedImage ? <Image source={{ uri: selectedImage.uri }} resizeMode="contain" style={s.preview} accessibilityLabel="Selected menu image" /> : <>
         <video ref={videoRef} autoPlay muted playsInline aria-label="Live menu camera" style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'none', display: 'block' }} />
@@ -195,22 +206,23 @@ export default function LiveScanner() {
 }
 
 const s = StyleSheet.create({
-  root: { paddingTop: 6, paddingBottom: 12 }, header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.gray, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: c.ink, fontSize: 16, fontWeight: '600' },
-  viewport: { flex: 1, minHeight: 400, borderRadius: 28, backgroundColor: c.ink, overflow: 'hidden', position: 'relative' },
-  preview: { width: '100%', height: '100%' }, guide: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.78)', borderRadius: 18 },
+  root: { paddingTop: 4, paddingBottom: 12, paddingHorizontal: 12 }, header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 8 },
+  headerTitle: { color: c.white, fontSize: 16, fontWeight: '600' },
+  pill: { height: 30, borderRadius: 15, backgroundColor: c.lime, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' }, pillOutline: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: c.lime },
+  pillText: { color: c.ink, fontSize: 12, fontWeight: '600' },
+  viewport: { flex: 1, minHeight: 400, borderRadius: 32, backgroundColor: '#1A1B1F', overflow: 'hidden', position: 'relative' },
+  preview: { width: '100%', height: '100%' }, guide: { position: 'absolute', borderWidth: 2, borderColor: c.lime, borderRadius: 18 },
   cameraMessage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', padding: 24 },
   cameraMessageText: { color: c.white, textAlign: 'center', fontSize: 14, lineHeight: 20 },
   marker: { position: 'absolute', minWidth: 120, maxWidth: 190, minHeight: 30, borderRadius: 12, backgroundColor: 'rgba(25,25,30,0.85)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 5 },
-  markerText: { color: c.white, fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  markerText: { color: c.white, fontSize: 11, fontWeight: '700', textAlign: 'center' },
   activeOverlay: { position: 'absolute', alignItems: 'center' },
   activeLabel: { width: '100%', minHeight: 26, borderRadius: 12, backgroundColor: c.blue, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 3 },
-  prompt: { color: c.ink, fontSize: 15, fontWeight: '600', textAlign: 'center', marginTop: 14 },
-  hint: { color: c.muted, fontSize: 11, textAlign: 'center', marginTop: 5, marginBottom: 10 },
-  error: { color: '#B85037', fontSize: 12, textAlign: 'center', marginBottom: 8 },
-  actions: { gap: 7 }, upload: { minHeight: 44, borderRadius: 15, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' },
-  uploadText: { color: c.blue, fontSize: 13, fontWeight: '600' }, subtle: { minHeight: 28, alignItems: 'center', justifyContent: 'center' },
-  subtleText: { color: c.muted, fontSize: 12, fontWeight: '500' },
+  prompt: { color: c.white, fontSize: 15, fontWeight: '600', textAlign: 'center', marginTop: 14 },
+  hint: { color: '#A9ACB5', fontSize: 11, textAlign: 'center', marginTop: 5, marginBottom: 10 },
+  error: { color: '#FF9B85', fontSize: 12, textAlign: 'center', marginBottom: 8 },
+  actions: { gap: 7 }, upload: { minHeight: 46, borderRadius: 15, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' },
+  uploadText: { color: c.lime, fontSize: 13, fontWeight: '600' }, subtle: { minHeight: 32, alignItems: 'center', justifyContent: 'center' },
+  subtleText: { color: '#A9ACB5', fontSize: 12, fontWeight: '500' },
   debug: { maxHeight: 98, padding: 8, borderRadius: 10, backgroundColor: c.gray, marginTop: 8 }, debugText: { color: c.ink, fontSize: 9 },
 });
