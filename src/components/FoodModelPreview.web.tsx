@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SupportedFood } from '../data/supportedFoods';
 import { findAvailableModel, type AvailableModel } from '../features/modelAssets';
-import { colors as c, dishImage } from '../theme';
+import { colors as c, dishImage, hasDishImage } from '../theme';
+import { DishImage } from './UI';
 import { Icon } from './Icons';
 
 type ViewerElement = HTMLElement & { canActivateAR: boolean; activateAR: () => Promise<void> };
@@ -25,7 +26,8 @@ export function FoodModelPreview({ food, height = 330 }: { food: SupportedFood; 
   useEffect(() => {
     let active = true;
     setResolved(null); setStage('checking'); setArAvailable(false);
-    findAvailableModel(food).then(found => {
+    // Only the five scanned dishes have a GLB; skip the network probe for the rest.
+    (food.hasModel ? findAvailableModel(food) : Promise.resolve(null)).then(found => {
       if (!active) return;
       setResolved({ foodId: food.id, asset: found });
       if (found) setStage('loading');
@@ -80,11 +82,11 @@ export function FoodModelPreview({ food, height = 330 }: { food: SupportedFood; 
   const showPoster = stage !== 'ready';
   return <View style={[s.stage, { height }]}>
     <View pointerEvents="none" style={s.turntable} />
-    {showPoster && <View pointerEvents="none" style={s.posterWrap}><Image source={{ uri: dishImage(food.id) }} resizeMode="contain" style={s.poster} accessibilityLabel={`${food.name}`} /></View>}
+    {showPoster && <View pointerEvents="none" style={s.posterWrap}>{hasDishImage(food.id) ? <Image source={{ uri: dishImage(food.id) }} resizeMode="contain" style={s.poster} accessibilityLabel={`${food.name}`} /> : <DishImage id={food.id} width={250} height={180} />}</View>}
     {asset && <div ref={hostRef} style={{ position: 'absolute', inset: 0, opacity: stage === 'ready' ? 1 : 0, transition: 'opacity .5s ease' }} />}
     <View style={s.bar} pointerEvents="box-none">
       {stage === 'error' ? <Pressable accessibilityRole="button" onPress={() => { setStage('loading'); setRetry(value => value + 1); }} style={s.pill}><Text style={s.pillText}>3D unavailable · Try again</Text></Pressable>
-        : <View style={s.pill}><Icon name="rotate" size={12} color={c.blue} /><Text style={s.pillText}>{stage === 'ready' ? 'Drag to rotate' : asset ? 'Loading 3D…' : 'Preview'}</Text></View>}
+        : asset ? <View style={s.pill}><Icon name="rotate" size={12} color={c.blue} /><Text style={s.pillText}>{stage === 'ready' ? 'Drag to rotate' : 'Loading 3D…'}</Text></View> : null}
       {stage === 'ready' && arAvailable && <Pressable accessibilityRole="button" onPress={() => viewerRef.current?.activateAR().catch(() => setArAvailable(false))} style={[s.pill, s.arPill]}><Text style={[s.pillText, { color: c.ink }]}>View in AR</Text></Pressable>}
     </View>
     {stage === 'ready' && !arAvailable && <Text accessibilityLabel={fallback} style={s.srOnly}>{fallback}</Text>}

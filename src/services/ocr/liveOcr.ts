@@ -1,4 +1,9 @@
 import type { OCRLine } from '../../features/liveScanner';
+import { preprocessForOcr } from '../../features/ocrPreprocess';
+
+// Which script the live camera reads besides Latin. Each extra script slows every frame, so it is opt-in.
+export type MenuScript = 'latin' | 'hangul' | 'thai';
+const scriptLanguages: Record<MenuScript, string | string[]> = { latin: 'eng', hangul: ['eng', 'kor'], thai: ['eng', 'tha'] };
 
 type TesseractWorker = Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>>;
 export type LiveOCRResult = { rawText: string; confidence: number; lines: OCRLine[]; elapsedMs: number };
@@ -7,7 +12,7 @@ export class LiveMenuOCR {
   private worker: TesseractWorker | null = null;
   private initializing: Promise<void> | null = null;
   private closed = false;
-  constructor(private onState?: (state: string) => void) {}
+  constructor(private onState?: (state: string) => void, private script: MenuScript = 'latin') {}
 
   async initialize(): Promise<void> {
     if (this.closed) throw new Error('The scanner has closed.');
@@ -15,7 +20,7 @@ export class LiveMenuOCR {
     if (!this.initializing) this.initializing = (async () => {
       this.onState?.('Loading OCR');
       const { createWorker, PSM } = await import('tesseract.js');
-      const worker = await createWorker('eng', 1, { logger: event => this.onState?.(event.status) });
+      const worker = await createWorker(scriptLanguages[this.script], 1, { logger: event => this.onState?.(event.status) });
       if (this.closed) { await worker.terminate(); return; }
       await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
       this.worker = worker;
@@ -28,6 +33,13 @@ export class LiveMenuOCR {
     await this.initialize();
     if (!this.worker || this.closed) throw new Error('The scanner has closed.');
     const start = performance.now();
+    // Same clean-up as photo OCR: stretch contrast and flip light-on-dark boards to dark-on-light.
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (context) {
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      preprocessForOcr(pixels.data, canvas.width, canvas.height, 'contrast');
+      context.putImageData(pixels, 0, 0);
+    }
     const { data } = await this.worker.recognize(canvas, {}, { text: true, blocks: true });
     const lines: OCRLine[] = (data.blocks ?? []).flatMap(block => block.paragraphs.flatMap(paragraph => paragraph.lines.map(line => ({
       text: line.text,

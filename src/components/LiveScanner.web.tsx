@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import { getSupportedFood } from '../data/supportedFoods';
+import { getSupportedFood, supportedFoods } from '../data/supportedFoods';
 import { canvasBoxToVideo, detectLiveFoods, frameMapping, LiveDetectionTracker, scanGuide, videoBoxToViewport,
   type Box, type LiveFoodDetection } from '../features/liveScanner';
 import { scannerOverlayLayout, smoothOverlayBox } from '../features/scannerOverlayLayout';
-import { LiveMenuOCR } from '../services/ocr/liveOcr';
+import { LiveMenuOCR, type MenuScript } from '../services/ocr/liveOcr';
 import { useProfile } from '../store/ProfileContext';
 import { colors as c } from '../theme';
 import { useMenuImageInput } from './MenuImageInput';
@@ -26,6 +26,7 @@ export default function LiveScanner() {
   const { selectedImage, clearImage, matchFor } = useProfile();
   const [photoMode, setPhotoMode] = useState(mode === 'photo' && !!selectedImage);
   const [demoMode, setDemoMode] = useState(mode === 'demo');
+  const [script, setScript] = useState<MenuScript>('latin');
   const [cameraState, setCameraState] = useState<CameraState>('starting');
   const [cameraMessage, setCameraMessage] = useState('Opening the camera…');
   const [ocrError, setOcrError] = useState<string | null>(null);
@@ -54,7 +55,7 @@ export default function LiveScanner() {
     let ticker: ReturnType<typeof setInterval> | null = null;
     const tracker = new LiveDetectionTracker();
     const canvas = document.createElement('canvas');
-    const ocr = new LiveMenuOCR(state => { if (live && debugEnabled) setWorkerState(state); });
+    const ocr = new LiveMenuOCR(state => { if (live && debugEnabled) setWorkerState(state); }, script);
     setCameraState('starting'); setCameraMessage('Opening the camera…'); setOcrError(null); setDetections([]);
 
     async function sample() {
@@ -135,7 +136,7 @@ export default function LiveScanner() {
       if (videoRef.current) { videoRef.current.pause(); videoRef.current.srcObject = null; }
       void ocr.close();
     };
-  }, [photoMode, demoMode, cameraRetry]));
+  }, [photoMode, demoMode, cameraRetry, script]));
 
   const onViewportLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -188,7 +189,10 @@ export default function LiveScanner() {
       </>}
     </View>
     <Text style={s.prompt}>{photoMode ? 'Image ready' : 'Point your camera at a menu'}</Text>
-    <Text style={s.hint}>Prototype supports 5 selected dishes.</Text>
+    {!photoMode && <View style={s.scripts} accessibilityRole="radiogroup" accessibilityLabel="Menu writing">
+      {([['latin', 'ABC'], ['hangul', '한글'], ['thai', 'ไทย']] as const).map(([value, label]) => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: script === value }} onPress={() => setScript(value)} style={[s.script, script === value && s.scriptOn]}><Text style={[s.scriptText, script === value && { color: c.ink }]}>{label}</Text></Pressable>)}
+    </View>}
+    <Text style={s.hint}>Reads {supportedFoods.length} dishes from Korea, Vietnam, Thailand, Indonesia and Hungary.</Text>
     {picker.error && <Text style={s.error}>{picker.error}</Text>}
     {ocrError && !photoMode && <Text style={s.error}>OCR: {ocrError}</Text>}
     <View style={s.actions}>
@@ -220,6 +224,9 @@ const s = StyleSheet.create({
   activeLabel: { width: '100%', minHeight: 26, borderRadius: 12, backgroundColor: c.blue, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 3 },
   prompt: { color: c.white, fontSize: 15, fontWeight: '600', textAlign: 'center', marginTop: 14 },
   hint: { color: '#A9ACB5', fontSize: 11, textAlign: 'center', marginTop: 5, marginBottom: 10 },
+  scripts: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 8 },
+  script: { height: 28, minWidth: 52, borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  scriptOn: { backgroundColor: c.lime, borderColor: c.lime }, scriptText: { color: c.white, fontSize: 12, fontWeight: '600' },
   error: { color: '#FF9B85', fontSize: 12, textAlign: 'center', marginBottom: 8 },
   actions: { gap: 7 }, upload: { minHeight: 46, borderRadius: 15, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' },
   uploadText: { color: c.lime, fontSize: 13, fontWeight: '600' }, subtle: { minHeight: 32, alignItems: 'center', justifyContent: 'center' },

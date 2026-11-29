@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors as c, dishImage, display } from '../theme';
+import { colors as c, dishImage, display, hasDishImage } from '../theme';
+import { getSupportedFood } from '../data/supportedFoods';
 import { Icon, type IconName } from './Icons';
 
 export function Screen({ children, nav, scroll = true, contentStyle, dark = false, bleed = false }: { children: ReactNode; nav?: 'home' | 'camera' | 'profile'; scroll?: boolean; contentStyle?: StyleProp<ViewStyle>; dark?: boolean; bleed?: boolean }) {
@@ -43,7 +44,18 @@ export function TagChip({ title, blue = false, lime = false }: { title: string; 
 export function MatchBadge({ score, full = false }: { score: number; full?: boolean }) {
   return <View style={[s.match, score >= 80 ? { backgroundColor: c.lime } : score >= 60 ? { backgroundColor: c.paleLime } : { backgroundColor: c.gray }, full && { minWidth: 88, height: 32 }]}><Text style={[s.matchText, score < 50 && { color: c.muted }]}>{score}%{full ? ' MATCH' : ''}</Text></View>;
 }
+const countryTint: Record<string, string> = { 'South Korea': '#FFE1DA', Vietnam: '#FFF1C9', Thailand: '#DDF0FF', Indonesia: '#FFE6C7', Hungary: '#E3F5D8' };
 export function DishImage({ id, width, height, style }: { id: string; width: number; height: number; style?: StyleProp<ViewStyle> }) {
+  const food = getSupportedFood(id);
+  if (!hasDishImage(id)) {
+    // No render yet: an ink-outlined plate with the dish initial, tinted by country.
+    const size = Math.min(width, height * 1.2);
+    return <View style={[{ width, height, alignItems: 'center', justifyContent: 'center' }, style]} accessibilityLabel={food?.name}>
+      <View style={{ width: size, height: size * 0.62, borderRadius: size, borderWidth: Math.max(1, size / 60), borderColor: c.ink, backgroundColor: countryTint[food?.country ?? ''] ?? c.lavender, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={[{ color: c.ink, fontSize: Math.max(10, size * 0.26), fontWeight: '800' }, display]}>{(food?.name ?? '?').slice(0, 1)}</Text>
+      </View>
+    </View>;
+  }
   return <View style={[{ width, height, alignItems: 'center', justifyContent: 'center' }, style]}><Image source={{ uri: dishImage(id) }} resizeMode="contain" style={{ width, height }} accessibilityIgnoresInvertColors /></View>;
 }
 export function FoodCard({ children, onPress, style }: { children: ReactNode; onPress: () => void; style?: StyleProp<ViewStyle> }) {

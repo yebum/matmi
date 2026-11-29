@@ -6,14 +6,14 @@ import { colors as c, display } from '../theme';
 import { DishImage } from './UI';
 
 // A printed street-food menu that stands in for the camera, so anyone can try the full flow.
-// Each line goes through the same recognizer the OCR path uses; Kürtőskalács stays unmatched on purpose.
+// Each line goes through the same recognizer the OCR path uses; House Lemonade stays unmatched on purpose.
 export const sampleMenu = [
   { name: 'Tteokbokki', price: '₩ 6,000' },
   { name: 'Phở Bò', price: '₫ 65k' },
   { name: 'Pad Thai', price: '฿ 90' },
   { name: 'Nasi Goreng', price: 'Rp 35k' },
   { name: 'Lángos', price: '1,800 Ft' },
-  { name: 'Kürtőskalács', price: '1,500 Ft' },
+  { name: 'House Lemonade', price: '1,200 Ft' },
 ];
 const START_MS = 700;
 const STEP_MS = 430;

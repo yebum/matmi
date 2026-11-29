@@ -1,5 +1,5 @@
 import { supportedFoods, type SupportedFood } from '../data/supportedFoods';
-import { detectSupportedFoods, normalizeMenuText } from './recognition';
+import { detectSupportedFoods, matchTokens, normalizeMenuText } from './recognition';
 
 export type Box = { x: number; y: number; width: number; height: number };
 export type LiveFoodDetection = { foodId: string; text: string; confidence: number; bbox: Box };
@@ -41,32 +41,23 @@ export function videoBoxToViewport(box: Box, mapping: FrameMapping): Box {
     width: box.width * mapping.scale, height: box.height * mapping.scale };
 }
 
-function wordBoxForFood(line: OCRLine, food: SupportedFood): { bbox: Box; confidence: number } | null {
-  const words = line.words.map(word => ({ ...word, normalized: normalizeMenuText(word.text) })).filter(word => word.normalized);
-  for (const alias of [...food.aliases].sort((a, b) => b.length - a.length)) {
-    const tokens = normalizeMenuText(alias).split(' ');
-    for (let index = 0; index <= words.length - tokens.length; index++) {
-      const selected = words.slice(index, index + tokens.length);
-      if (!selected.every((word, tokenIndex) => word.normalized === tokens[tokenIndex])) continue;
+export function detectLiveFoods(lines: OCRLine[]): LiveFoodDetection[] {
+  const found: LiveFoodDetection[] = [];
+  for (const line of lines) {
+    // Match on the OCR words themselves so each dish gets the box of exactly the words that named it.
+    const words = line.words.map(word => ({ ...word, normalized: normalizeMenuText(word.text) })).filter(word => word.normalized);
+    const tokens = words.flatMap((word, wordIndex) => word.normalized.split(' ').map(token => ({ token, wordIndex })));
+    for (const span of matchTokens(tokens.map(item => item.token))) {
+      const selected = words.slice(tokens[span.start].wordIndex, tokens[Math.min(span.end, tokens.length) - 1].wordIndex + 1);
       const x = Math.min(...selected.map(word => word.bbox.x));
       const y = Math.min(...selected.map(word => word.bbox.y));
       const right = Math.max(...selected.map(word => word.bbox.x + word.bbox.width));
       const bottom = Math.max(...selected.map(word => word.bbox.y + word.bbox.height));
-      return { bbox: { x, y, width: right - x, height: bottom - y },
-        confidence: selected.reduce((sum, word) => sum + word.confidence, 0) / selected.length };
+      // A fuzzy (typo-tolerant) match counts as slightly less certain, so the tracker wants a second sighting.
+      const confidence = selected.reduce((sum, word) => sum + word.confidence, 0) / selected.length - span.edits * 12;
+      found.push({ foodId: span.food.id, text: line.text.trim(), confidence, bbox: { x, y, width: right - x, height: bottom - y } });
     }
-  }
-  return null;
-}
-
-export function detectLiveFoods(lines: OCRLine[]): LiveFoodDetection[] {
-  const found: LiveFoodDetection[] = [];
-  for (const line of lines) {
-    for (const food of detectSupportedFoods(line.text)) {
-      const precise = wordBoxForFood(line, food);
-      found.push({ foodId: food.id, text: line.text.trim(), confidence: precise?.confidence ?? line.confidence,
-        bbox: precise?.bbox ?? line.bbox });
-    }
+    if (!words.length) for (const food of detectSupportedFoods(line.text)) found.push({ foodId: food.id, text: line.text.trim(), confidence: line.confidence, bbox: line.bbox });
   }
   return supportedFoods.flatMap(food => {
     const matches = found.filter(item => item.foodId === food.id).sort((a, b) => b.confidence - a.confidence);

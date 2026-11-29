@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-29",
+  "fixtures": 12,
+  "report": [
+    {
+      "config": "before: 5-dish catalog, exact matcher",
+      "recall": "4/45 (9%)",
+      "falsePositives": 0,
+      "avgMs": 369,
+      "misses": [
+        "kr-latin: missed bibimbap,bulgogi,kimchi-jjigae,japchae",
+        "kr-hangul: missed bibimbap,kimchi-jjigae,samgyeopsal,naengmyeon",
+        "vn: missed banh-mi,bun-cha,goi-cuon,com-tam",
+        "th-latin: missed tom-yum,green-curry,som-tam,khao-soi",
+        "th-thai: missed tom-yum,pad-kra-pao,khao-soi,mango-sticky-rice",
+        "id: missed satay,gado-gado,soto-ayam",
+        "hu: missed goulash,chicken-paprikash,lecso",
+        "photo-mixed: missed rendang,martabak",
+        "chalkboard: missed tteokbokki,dakgalbi,haemul-pajeon,mie-goreng",
+        "typos: missed pad-thai,bibimbap,nasi-goreng,bun-bo-hue,langos",
+        "small-print: missed banh-xeo,massaman-curry,bakso,dobos-torte"
+      ]
+    },
+    {
+      "config": "60 dishes, exact matcher",
+      "recall": "39/45 (87%)",
+      "falsePositives": 0,
+      "avgMs": 452,
+      "misses": [
+        "th-thai: missed tom-yum",
+        "hu: missed lecso",
+        "chalkboard: missed tteokbokki",
+        "typos: missed pad-thai,nasi-goreng,langos"
+      ]
+    },
+    {
+      "config": "60 dishes, typo-tolerant matcher",
+      "recall": "44/45 (98%)",
+      "falsePositives": 0,
+      "avgMs": 468,
+      "misses": [
+        "hu: missed lecso"
+      ]
+    },
+    {
+      "config": "+ contrast/invert clean-up",
+      "recall": "44/45 (98%)",
+      "falsePositives": 0,
+      "avgMs": 437,
+      "misses": [
+        "hu: missed lecso"
+      ]
+    },
+    {
+      "config": "+ adaptive threshold",
+      "recall": "45/45 (100%)",
+      "falsePositives": 0,
+      "avgMs": 461,
+      "misses": []
+    },
+    {
+      "config": "+ upscale small images",
+      "recall": "43/45 (96%)",
+      "falsePositives": 0,
+      "avgMs": 954,
+      "misses": [
+        "th-latin: missed khao-soi",
+        "hu: missed lecso"
+      ]
+    },
+    {
+      "config": "two passes: contrast + adaptive (photo OCR)",
+      "recall": "45/45 (100%)",
+      "falsePositives": 0,
+      "avgMs": 880,
+      "misses": []
+    }
+  ]
+}

@@ -12,9 +12,9 @@ require.extensions['.ts'] = (module, filename) => {
 const { detectLiveFoods } = require('../src/features/liveScanner.ts');
 
 const fixtures = ['a-langos.png', 'b-pho-pad-thai.png', 'c-three-dishes.png', 'all-five.png', 'd-unsupported.png'];
-const expected = { 'a-langos.png': ['langos'], 'b-pho-pad-thai.png': ['pho', 'pad-thai'],
+const expected = { 'a-langos.png': ['langos', 'goulash'], 'b-pho-pad-thai.png': ['pho', 'pad-thai'],
   'c-three-dishes.png': ['tteokbokki', 'nasi-goreng', 'langos'],
-  'all-five.png': ['tteokbokki', 'pho', 'pad-thai', 'nasi-goreng', 'langos'], 'd-unsupported.png': [] };
+  'all-five.png': ['tteokbokki', 'pho', 'pad-thai', 'nasi-goreng', 'langos'], 'd-unsupported.png': ['goulash'] };
 const cachePath = path.join(os.tmpdir(), 'matmi-ocr-benchmark');
 
 async function run(label, languages, sparse) {

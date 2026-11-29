@@ -17,3 +17,7 @@ export const fonts = {
 export const display = { fontFamily: fonts.display } as const;
 
 export const dishImage = (id: string) => `/dishes/${id}.webp`;
+
+// Dishes with a transparent render in public/dishes (3D scan renders + one AI render). Others show a plate card.
+const renderedDishes = new Set(['tteokbokki', 'pho', 'pad-thai', 'nasi-goreng', 'langos', 'bibimbap']);
+export const hasDishImage = (id: string) => renderedDishes.has(id);

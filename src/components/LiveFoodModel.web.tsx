@@ -3,8 +3,14 @@ import { Text, View } from 'react-native';
 import type { SupportedFood } from '../data/supportedFoods';
 import { findAvailableModel } from '../features/modelAssets';
 import { colors as c } from '../theme';
+import { DishImage } from './UI';
 
 export function LiveFoodModel({ food, width, height }: { food: SupportedFood; width: number; height: number }) {
+  if (!food.hasModel) return <DishImage id={food.id} width={width} height={height} />;
+  return <LiveModelViewer food={food} width={width} height={height} />;
+}
+
+function LiveModelViewer({ food, width, height }: { food: SupportedFood; width: number; height: number }) {
   const host = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {

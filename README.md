@@ -1,6 +1,6 @@
 # MATMI
 
-Responsive Expo Router web MVP for recognizing five selected dishes from a live menu camera: **Tteokbokki, Phở, Pad Thai, Nasi Goreng, and Lángos**. The existing photo OCR flow remains available as a fallback.
+Responsive Expo Router web MVP that reads restaurant menus (live camera or photo) and explains **60 dishes** from the five participating food cultures — Korea, Vietnam, Thailand, Indonesia and Hungary, 12 each. Five of them (Tteokbokki, Phở, Pad Thai, Nasi Goreng, Lángos) also have real 3D scans.
 
 The welcome screen uses the latest supplied MATMI logo at `public/brand/matmi-logo.webp`. `MatmiLogo` preserves its aspect ratio and falls back to MATMI text if the image cannot load. The existing browser storage key keeps prior local profiles after the rename.
 
@@ -19,7 +19,7 @@ Open the local URL shown by Expo. On Home, **Scan a menu** opens the in-app live
 
 ## Sample menu demo
 
-`/scanner?mode=demo` (also **Try a sample menu** on Welcome and the sample-menu card on Home) replaces the camera with a printed street-food menu. `src/components/SampleMenuScan.tsx` reads it line by line with the same `detectSupportedFoods` recognizer the OCR path uses, so the five supported dishes get Taste Match badges and the unsupported Kürtőskalács line stays unmatched. Tapping a dish opens Food Lens. No camera permission, network OCR, or upload is involved.
+`/scanner?mode=demo` (also **Try a sample menu** on Welcome and the sample-menu card on Home) replaces the camera with a printed street-food menu. `src/components/SampleMenuScan.tsx` reads it line by line with the same `detectSupportedFoods` recognizer the OCR path uses, so the five dishes on it get Taste Match badges and the unsupported House Lemonade line stays unmatched. Tapping a dish opens Food Lens. No camera permission, network OCR, or upload is involved.
 
 ## UI refresh and backup
 
@@ -40,7 +40,30 @@ The live scanner uses a separate persistent English Tesseract worker with sparse
 
 `src/features/prepareMenuImage.ts` leaves ordinary images untouched. Photos over 3200 pixels on their longest side or 9 megapixels are drawn to a canvas at no more than those limits and encoded as high-quality JPEG before OCR. A browser canvas failure falls back to the original image. This cap reduced a 6000×4000 test menu to 3200×2133 while still detecting Lángos; real phone photos need further testing.
 
-`src/features/recognition.ts` normalizes case, Latin accents, punctuation, and whitespace while keeping Korean and Thai text. It matches complete aliases on OCR lines, deduplicates dishes, and never creates cards for unsupported names. `src/data/supportedFoods.ts` is the only active five-food catalog. Typical ingredient and caution descriptions are general references; restaurant recipes must be confirmed with the restaurant.
+### Dish catalog
+
+`src/data/catalog/<country>.ts` holds the 60 dishes (taste/texture tags, ingredients, cautions, 0–10 sensory profile, common allergens, comparisons for Korean diners). Descriptions are general references; restaurant recipes must be confirmed with the restaurant. `src/data/catalog/aliases.generated.ts` adds ~530 menu spellings per dish in Latin, Hangul and Thai script, pulled from Wikidata (CC0) by `node scripts/build-aliases.cjs`; names that are generic or belong to another dish are excluded in that script. `tests/logic.cjs` fails if any alias points at two dishes.
+
+### Recognition
+
+`src/features/recognition.ts` folds case, accents (incl. Vietnamese đ), punctuation, Thai sara-am splits and digit/letter confusions inside words (`PH0` → `pho`). Latin names match on word windows with typo tolerance — none for names under 6 letters, one edit for 6–9, two for 10+ — so `Pad Tai`, `Bibimbab`, `Nasi Gorang` and `PADTHAI` still match while `Burger` or `Hurka` do not. Korean and Thai names match inside the line, since those menus often omit spaces (`비빔밥9,000원`). The live scanner uses the same matcher on OCR words, so each dish gets the box of exactly the words that named it; typo matches carry lower confidence and need a second sighting.
+
+### OCR clean-up
+
+`src/features/ocrPreprocess.ts` runs on raw pixels before Tesseract: grayscale, 1–99th percentile contrast stretch, automatic inversion of light-on-dark boards, and optional Bradley–Roth adaptive thresholding for uneven lighting. Photo OCR reads two cleaned copies (contrast, adaptive) and merges the text; the live scanner uses the cheaper contrast pass. The live scanner also lets the visitor add Korean or Thai to the camera's English OCR (ABC / 한글 / ไทย), since each extra script slows every frame.
+
+### Benchmark
+
+`scripts/generate-menu-fixtures.ps1` (Windows) draws 12 menus in `tests/fixtures/menus`: Latin, Hangul, Vietnamese and Thai script, an unevenly lit photo, a chalkboard, small print, a typo menu and a non-food menu. `node scripts/benchmark-menus.cjs` runs the four-language Tesseract worker on them and writes `tests/ocr-benchmark.json`. Result on 2026-11-30 (45 dishes on the menus):
+
+| Setup | Found | Wrong dishes |
+|---|---|---|
+| Before (5-dish catalog, exact match) | 4/45 (9%) | 0 |
+| 60 dishes, exact match | 39/45 (87%) | 0 |
+| 60 dishes, typo-tolerant match | 44/45 (98%) | 0 |
+| + adaptive threshold / two-pass photo OCR | 45/45 (100%) | 0 |
+
+These are synthetic menus; real phone photos still need device testing.
 
 `src/features/tasteMatch.ts` calculates deterministic scores: base 56, +8 for each preferred ingredient/taste/texture/trait match, −28 for each matching avoid signal, clamped to 0–100. The result includes reasons and warnings. Profile edits change scores immediately. `src/store/ProfileContext.tsx` persists the taste profile, onboarding completion, saved dishes, tried food IDs, and successful review IDs through AsyncStorage on web (browser local storage). Photos, OCR text, and scan results stay in memory only and disappear on refresh.
 
@@ -54,7 +77,7 @@ Food Lens now shows anonymous experiences for the selected dish and the profile'
 
 My MATMI stores the returned IDs of successful submissions on this browser/device. Its Reviews tab fetches only those IDs, and a successful review also marks the dish tried. Older anonymous reviews cannot be attributed to this device; no cross-device sync is available without accounts. Saved and Tried remain independent.
 
-In the existing MATMI Supabase project, open **SQL Editor**, paste the full contents of `supabase/migrations/20261001000000_community_lens.sql`, and run it once. Copy `.env.example` to ignored `.env.local` and set the project's public URL and anonymous/publishable key. The client uses `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. In **Vercel → MATMI project → Settings → Environment Variables**, set those same two public values for Production, then redeploy the existing project. The web export clears Metro's cache so newly set values are included in the bundle. Never use a service-role/secret key in a public environment variable. The table enables RLS, grants anonymous SELECT and INSERT on review input columns only, restricts reviews to the five dishes/cultures and valid scores/text, and does not grant anonymous UPDATE or DELETE. The database generates review IDs and timestamps. Anonymous posting can still attract spam; a public launch would need additional server-side rate limiting/moderation.
+In the existing MATMI Supabase project, open **SQL Editor**, paste the full contents of `supabase/migrations/20261001000000_community_lens.sql`, and run it once. Copy `.env.example` to ignored `.env.local` and set the project's public URL and anonymous/publishable key. The client uses `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. In **Vercel → MATMI project → Settings → Environment Variables**, set those same two public values for Production, then redeploy the existing project. The web export clears Metro's cache so newly set values are included in the bundle. Never use a service-role/secret key in a public environment variable. The table enables RLS, grants anonymous SELECT and INSERT on review input columns only, restricts reviews to catalog-style dish ids, the five cultures and valid scores/text (run `supabase/migrations/20261130000000_expand_food_catalog.sql` once after the first migration so reviews work for all 60 dishes), and does not grant anonymous UPDATE or DELETE. The database generates review IDs and timestamps. Anonymous posting can still attract spam; a public launch would need additional server-side rate limiting/moderation.
 
 `supabase/seed.sql` is optional **invented demo data**, currently five Korean Lángos examples. Apply it manually only in a demo project. The UI labels demo examples explicitly. Once a real review exists for a dish/culture, real reviews alone are used for the displayed count, averages, and quotes. Missing configuration or backend errors show an unavailable state without affecting Food Lens. Browser-only checks are not proof that Supabase or Vercel production credentials are configured; verify a real anonymous INSERT and SELECT against the deployed project before claiming end-to-end production readiness.
 

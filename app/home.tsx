@@ -43,9 +43,9 @@ export default function Home() {
       <View style={s.demoCopy}><Text style={s.demoTitle}>No menu nearby?</Text><Text style={s.demoText}>Try our sample street-food menu</Text></View>
       <View style={s.tryChip}><Text style={s.tryText}>Try</Text><Icon name="play" size={11} /></View>
     </Pressable>
-    <View style={s.sectionHeader}><Text style={[s.sectionTitle, display]}>Dishes MATMI knows</Text><Pressable onPress={() => router.push('/profile')}><Text style={s.sectionLink}>{supportedFoods.length} dishes</Text></Pressable></View>
+    <View style={s.sectionHeader}><Text style={[s.sectionTitle, display]}>Best matches for you</Text><Pressable accessibilityRole="link" onPress={() => router.push('/dishes' as never)}><Text style={s.sectionLink}>All {supportedFoods.length} dishes →</Text></Pressable></View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.carousel} contentContainerStyle={s.carouselContent}>
-      {ranked.map(food => {
+      {ranked.slice(0, 10).map(food => {
         const score = matchFor(food).score;
         return <Pressable key={food.id} accessibilityRole="button" accessibilityLabel={`${food.name}, ${score}% match`} onPress={() => router.push({ pathname: '/food/[id]', params: { id: food.id } })} style={({ pressed }) => [s.dish, pressed && s.pressed]}>
           <DishImage id={food.id} width={124} height={88} style={s.dishImage} />
