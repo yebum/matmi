@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AllergenSelector } from '../src/components/AllergenSelector';
 import { ComfortSlider } from '../src/components/ComfortSlider';
-import { DishImage, Eyebrow, Screen, TagChip, display } from '../src/components/UI';
+import { CountryPlate, DishImage, Eyebrow, LimeArrowButton, Screen, Sticker, TagChip, display } from '../src/components/UI';
+import { MatmiLogo } from '../src/components/MatmiLogo';
+import { familiarAnchor } from '../src/data/catalog/familiar';
 import { allergenLabel, foodCultures, sensitivityFields } from '../src/data/personalization';
-import { getSupportedFood, type SupportedFood } from '../src/data/supportedFoods';
+import { getSupportedFood, supportedFoods, type SupportedFood } from '../src/data/supportedFoods';
 import { journeySummary } from '../src/features/foodJourney';
 import { listMyReviews, type MyReview } from '../src/services/communityReviews';
 import { useProfile } from '../src/store/ProfileContext';
-import { colors as c } from '../src/theme';
+import { backgrounds, colors as c, countryCode } from '../src/theme';
 
 type HistoryTab = 'Tried' | 'Reviews' | 'Saved';
 const likeOptions = ['Fried food', 'Cheese', 'Beef', 'Crispy', 'Spicy'];
@@ -55,9 +57,44 @@ export default function MyMatmi() {
   const summary = `${heat}, ${texture}.${profile.allergens.length ? ` Flags ${profile.allergens.map(allergenLabel).join(', ').toLowerCase()}.` : ''}`;
   const empty = (text: string, cta: string, onPress: () => void) => <View style={s.empty}><Text style={s.emptyText}>{text}</Text><Pressable accessibilityRole="button" onPress={onPress}><Text style={s.link}>{cta}</Text></Pressable></View>;
 
-  return <Screen nav="profile" scroll contentStyle={s.content}>
-    <View style={s.header}><View style={{ flex: 1, gap: 4 }}><Text style={[s.title, display]}>My MATMI</Text><Text style={s.subtitle}>{selectedCulture.label} · your reference taste</Text></View>
+  const triedCountries = new Set(foodsFor(triedFoodIds).map(food => food.country));
+  const passportCountries = ['South Korea', 'Vietnam', 'Thailand', 'Indonesia', 'Hungary'];
+  // Next stop: the best-matching dish from a food culture not tasted yet (or any untried dish once all five are stamped).
+  const untried = supportedFoods.filter(food => !triedFoodIds.includes(food.id));
+  const nextPool = untried.filter(food => !triedCountries.has(food.country));
+  const nextStop = [...(nextPool.length ? nextPool : untried)].sort((x, y) => matchFor(y).score - matchFor(x).score)[0];
+  const saved = foodsFor(savedDishIds);
+
+  return <Screen nav="profile" scroll tone="lavender" contentStyle={s.content}>
+    <View style={s.header}><View style={{ flex: 1, gap: 2 }}><Text style={[s.title, display]}>My MATMI</Text><Text style={s.subtitle}>{selectedCulture.label} · {heat.toLowerCase()}</Text></View>
       <View style={s.avatar}><Text style={s.avatarText}>{selectedCulture.code}</Text></View></View>
+    <View style={s.passport} accessibilityLabel={`${triedCountries.size} of 5 food cultures tasted, ${metrics.foodsTried} dishes tried, ${savedDishIds.length} saved, ${metrics.reviewsShared} reviews`}>
+      <View style={s.emblem}><MatmiLogo size={72} /></View>
+      <Text style={[s.passportNumber, display]}>{triedCountries.size}</Text>
+      <Eyebrow>Food passport</Eyebrow>
+      <Text style={[s.passportTitle, display]}>{triedCountries.size} of 5 food{'\n'}cultures tasted</Text>
+      <View style={s.stamps}>{passportCountries.map(country => <CountryPlate key={country} country={country} code={countryCode[country]} size={50} faded={!triedCountries.has(country)} />)}</View>
+      <View style={s.passportStats}>
+        {[[metrics.foodsTried, 'Tried'], [savedDishIds.length, 'Saved'], [metrics.reviewsShared, 'Reviews']].map(([value, label]) => <View key={label}><Text style={[s.statValue, display]}>{value}</Text><Text style={s.statLabel}>{label}</Text></View>)}
+      </View>
+    </View>
+    {nextStop && <View style={[s.next, backgrounds.blue]}>
+      <View pointerEvents="none" style={s.nextRim} />
+      <DishImage id={nextStop.id} width={150} height={96} style={s.nextImage} />
+      <Eyebrow color={c.lime}>Next stop · {nextStop.country}</Eyebrow>
+      <Text style={[s.nextTitle, display]}>Try {nextStop.name}</Text>
+      <Sticker small>≈ {familiarAnchor(nextStop.id, culture, nextStop.subtitle)}</Sticker>
+      <Text style={s.nextMeta}>{matchFor(nextStop).score}% match for your taste</Text>
+      <View style={s.nextButton}><LimeArrowButton size={46} label={`Open ${nextStop.name} Food Lens`} onPress={() => openFood(nextStop.id)} /></View>
+    </View>}
+    {saved.length > 0 && <>
+      <Text style={[s.section, display]}>Saved dishes</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.savedRow} contentContainerStyle={s.savedList}>
+        {saved.map(food => <Pressable key={food.id} accessibilityRole="button" accessibilityLabel={`Open ${food.name}`} onPress={() => openFood(food.id)} style={s.savedCard}>
+          <DishImage id={food.id} width={84} height={58} /><Text numberOfLines={1} style={s.savedName}>{food.name}</Text>
+        </Pressable>)}
+      </ScrollView>
+    </>}
     <View style={s.profileCard}>
       <View style={s.cardHeader}><Eyebrow color={c.lime}>Your taste profile</Eyebrow>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: editing }} onPress={() => setEditing(value => !value)} style={s.editChip}><Text style={s.editChipText}>{editing ? 'Done' : 'Edit'}</Text></Pressable></View>
@@ -72,11 +109,6 @@ export default function MyMatmi() {
       <Text style={s.editHeading}>LIKES</Text><View style={s.chips}>{likeOptions.map(item => <Pressable accessibilityRole="button" accessibilityState={{ selected: profile.likes.includes(item) }} key={item} onPress={() => toggleLike(item)}><TagChip title={item} lime={profile.likes.includes(item)} /></Pressable>)}</View>
       <Text style={s.editHeading}>OTHER AVOIDS</Text><View style={s.chips}>{[...new Set([...profile.avoids, 'Strong fish smell'])].map(item => <Pressable accessibilityRole="button" accessibilityState={{ selected: profile.avoids.includes(item) }} key={item} onPress={() => toggleAvoid(item)}><TagChip title={`${profile.avoids.includes(item) ? '✓ ' : ''}${item}`} blue={profile.avoids.includes(item)} /></Pressable>)}</View>
     </View>}
-    <View style={s.stats} accessibilityLabel={`${savedDishIds.length} saved, ${metrics.foodsTried} foods tried in ${metrics.countries} countries, ${metrics.reviewsShared} reviews shared`}>
-      <View style={[s.stat, { backgroundColor: c.lavender }]}><Text style={[s.statValue, display]}>{savedDishIds.length}</Text><Text style={s.statLabel}>Saved</Text></View>
-      <View style={[s.stat, { backgroundColor: c.paleLime }]}><Text style={[s.statValue, display]}>{metrics.foodsTried}</Text><Text style={s.statLabel}>Tried · {metrics.countries} {metrics.countries === 1 ? 'country' : 'countries'}</Text></View>
-      <View style={s.stat}><Text style={[s.statValue, display]}>{metrics.reviewsShared}</Text><Text style={s.statLabel}>Reviews</Text></View>
-    </View>
     <View style={s.tabs} accessibilityRole="tablist">
       {(['Saved', 'Tried', 'Reviews'] as const).map(item => <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: tab === item }} onPress={() => setTab(item)} style={[s.tab, tab === item && s.activeTab]}><Text style={[s.tabText, tab === item && s.activeTabText]}>{item}</Text></Pressable>)}
     </View>
@@ -99,8 +131,24 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 32, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingTop: 4, marginBottom: 6 },
   title: { color: c.ink, fontSize: 30, lineHeight: 32, fontWeight: '800', letterSpacing: -0.9 }, subtitle: { color: c.muted, fontSize: 12 },
-  avatar: { width: 44, height: 44, borderRadius: 14, backgroundColor: c.lime, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: c.ink, fontSize: 14, fontWeight: '700' },
-  profileCard: { borderRadius: 28, backgroundColor: c.ink, padding: 18, gap: 12 },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: c.lime, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: c.ink, fontSize: 14, fontWeight: '700' },
+  passport: { borderRadius: 34, backgroundColor: c.white, borderWidth: 2.5, borderColor: c.ink, padding: 20, gap: 6, marginTop: 18 },
+  emblem: { position: 'absolute', right: 14, top: -30, width: 92, height: 92, borderRadius: 46, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' },
+  passportNumber: { position: 'absolute', right: 26, bottom: 4, fontSize: 120, lineHeight: 130, fontWeight: '700', color: c.lavender },
+  passportTitle: { color: c.ink, fontSize: 22, lineHeight: 28, fontWeight: '700' },
+  stamps: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  passportStats: { flexDirection: 'row', gap: 26, marginTop: 12 },
+  next: { borderRadius: 30, borderWidth: 2.5, borderColor: c.ink, padding: 20, gap: 6, marginTop: 14 },
+  nextRim: { position: 'absolute', left: -20, bottom: -10, width: 240, height: 80, borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.3)' },
+  nextImage: { position: 'absolute', right: 6, top: -40, transform: [{ rotate: '-6deg' }] },
+  nextTitle: { color: c.white, fontSize: 22, fontWeight: '700' },
+  nextMeta: { color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 4 },
+  nextButton: { position: 'absolute', right: 14, bottom: 14 },
+  section: { color: c.ink, fontSize: 16, fontWeight: '600', marginTop: 10 },
+  savedRow: { marginHorizontal: -16, flexGrow: 0 }, savedList: { paddingHorizontal: 16, gap: 10 },
+  savedCard: { width: 106, borderRadius: 24, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, padding: 10, alignItems: 'center', gap: 4 },
+  savedName: { color: c.ink, fontSize: 13, fontWeight: '600' },
+  profileCard: { borderRadius: 28, backgroundColor: c.ink, padding: 18, gap: 12, marginTop: 6 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   editChip: { backgroundColor: c.lime, borderRadius: 14, paddingHorizontal: 12, height: 28, justifyContent: 'center' }, editChipText: { color: c.ink, fontSize: 12, fontWeight: '600' },
   profileSummary: { color: c.white, fontSize: 19, lineHeight: 24, fontWeight: '700' },
@@ -109,11 +157,11 @@ const s = StyleSheet.create({
   editHeading: { color: c.muted, fontSize: 10, fontWeight: '700', letterSpacing: 0.6, marginTop: 6 }, chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 }, disclaimer: { color: c.muted, fontSize: 11, lineHeight: 16 },
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, minWidth: 0, borderRadius: 18, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.white, paddingHorizontal: 14, paddingVertical: 12 },
-  statValue: { color: c.ink, fontSize: 26, lineHeight: 30, fontWeight: '800' }, statLabel: { color: c.muted, fontSize: 11, fontWeight: '600' },
-  tabs: { flexDirection: 'row', backgroundColor: c.white, borderWidth: 1.5, borderColor: c.line, borderRadius: 18, padding: 4, gap: 4 },
+  statValue: { color: c.blue, fontSize: 24, lineHeight: 30, fontWeight: '700' }, statLabel: { color: c.muted, fontSize: 11, fontWeight: '600' },
+  tabs: { flexDirection: 'row', backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, borderRadius: 18, padding: 4, gap: 4 },
   tab: { flex: 1, minWidth: 0, minHeight: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }, activeTab: { backgroundColor: c.ink }, tabText: { color: c.muted, fontSize: 13, fontWeight: '600' }, activeTabText: { color: c.white },
   list: { gap: 8, minHeight: 80 },
-  foodRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.line, padding: 10, paddingRight: 14 },
+  foodRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, padding: 10, paddingRight: 14 },
   thumb: { width: 64, height: 56, borderRadius: 14, backgroundColor: c.cream, alignItems: 'center', justifyContent: 'center' },
   foodCopy: { flex: 1, minWidth: 0, gap: 3 }, foodName: { color: c.ink, fontSize: 15, fontWeight: '600' }, country: { color: c.muted, fontSize: 11 },
   match: { backgroundColor: c.lime, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }, matchText: { color: c.ink, fontSize: 12, fontWeight: '700' },

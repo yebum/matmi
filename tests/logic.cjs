@@ -179,3 +179,9 @@ async function checkModelPaths() {
   } finally { global.fetch = originalFetch; }
 }
 checkModelPaths().then(() => console.log('Community Lens, personalization, recognition, Taste Match, image sizing, model paths, live boxes, and detection stability passed.')).catch(error => { console.error(error); process.exitCode = 1; });
+// Every dish has a short "≈ familiar" anchor for Korean diners (MATMI's core comparison).
+{
+  const { familiarAnchors, familiarAnchor } = require('../src/data/catalog/familiar.ts');
+  for (const item of supportedFoods) assert.ok(familiarAnchors.Korean[item.id], `missing Korean anchor for ${item.id}`);
+  assert.equal(familiarAnchor('langos', 'Thai', 'Hungarian fried dough'), 'Hungarian fried dough');
+}

@@ -3,7 +3,9 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, type L
 import { detectSupportedFoods } from '../features/recognition';
 import type { SupportedFood } from '../data/supportedFoods';
 import { colors as c, display } from '../theme';
-import { DishImage } from './UI';
+import { DishImage, LimeArrowButton, Sticker } from './UI';
+import { familiarAnchor } from '../data/catalog/familiar';
+import type { FoodCulture } from '../data/personalization';
 
 // A printed street-food menu that stands in for the camera, so anyone can try the full flow.
 // Each line goes through the same recognizer the OCR path uses; House Lemonade stays unmatched on purpose.
@@ -18,9 +20,9 @@ export const sampleMenu = [
 const START_MS = 700;
 const STEP_MS = 430;
 
-type Props = { matchFor: (food: SupportedFood) => { score: number }; onOpen: (id: string) => void };
+type Props = { matchFor: (food: SupportedFood) => { score: number }; onOpen: (id: string) => void; culture: FoodCulture };
 
-export function SampleMenuScan({ matchFor, onOpen }: Props) {
+export function SampleMenuScan({ matchFor, onOpen, culture }: Props) {
   const rows = useMemo(() => sampleMenu.map(row => ({ ...row, food: detectSupportedFoods(row.name)[0] as SupportedFood | undefined })), []);
   const [revealed, setRevealed] = useState(0);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -31,6 +33,7 @@ export function SampleMenuScan({ matchFor, onOpen }: Props) {
   const done = revealed >= rows.length;
   const found = rows.slice(0, revealed).map(row => row.food).filter((food): food is SupportedFood => !!food);
   const ranked = [...found].sort((a, b) => matchFor(b).score - matchFor(a).score);
+  const activeFood = found.find(food => food.id === activeId);
 
   useEffect(() => {
     setRevealed(0); setActiveId(null);
@@ -69,8 +72,9 @@ export function SampleMenuScan({ matchFor, onOpen }: Props) {
             onPress={() => food && (active ? onOpen(food.id) : setActiveId(food.id))}
             style={[s.row, index === rows.length - 1 && { borderBottomWidth: 0 }, active && s.rowActive, food && !active && s.rowFound]}>
             <View style={s.rowLead}><Text style={[s.rowName, index === rows.length - 1 && { color: '#9B9584' }]}>{row.name}</Text>
-              {food && <View style={[s.tag, active && s.tagActive]}><Text style={s.tagText}>{matchFor(food).score}%{active ? ' match' : ''}</Text></View>}</View>
+              {food && <View style={[s.tag, active && s.tagActive]}><Text style={[s.tagText, active && { color: c.ink }]}>{matchFor(food).score}%{active ? ' match' : ''}</Text></View>}</View>
             <Text style={s.rowPrice}>{row.price}</Text>
+
             {active && <Animated.View pointerEvents="none" style={[s.pop, { opacity: pop, transform: [{ rotate: '4deg' }, { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }, { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }]}>
               <DishImage id={food.id} width={112} height={84} />
             </Animated.View>}
@@ -81,8 +85,11 @@ export function SampleMenuScan({ matchFor, onOpen }: Props) {
       <View style={s.status}><View style={[s.dot, done && { backgroundColor: c.lime }]} /><Text style={s.statusText}>{done ? 'Menu read · tap a dish' : 'Reading the menu…'}</Text></View>
     </View>
     <View style={s.sheet}>
-      <View style={s.sheetHeader}><Text style={s.sheetTitle}>{found.length ? `${found.length} dishes found` : 'Looking for dishes'}</Text>
-        {done ? <Pressable accessibilityRole="button" onPress={() => setRun(value => value + 1)}><Text style={s.replay}>Scan again</Text></Pressable> : <Text style={s.sheetHint}>Tap to open Food Lens</Text>}</View>
+      <View style={s.sheetHeader}>
+        <View style={{ flex: 1, gap: 2 }}><Text style={[s.sheetTitle, display]}>{found.length ? `${found.length} dishes found` : 'Looking for dishes'}</Text>
+          {activeFood ? <View style={s.activeLine}><Text style={s.activeName}>{activeFood.name}</Text><Sticker small>≈ {familiarAnchor(activeFood.id, culture, activeFood.subtitle)}</Sticker></View> : <Text style={s.sheetHint}>Reading line by line…</Text>}
+          {done && <Pressable accessibilityRole="button" onPress={() => setRun(value => value + 1)}><Text style={s.replay}>Scan again</Text></Pressable>}</View>
+        {ranked[0] && <LimeArrowButton size={44} label={`Open ${ranked[0].name} Food Lens`} onPress={() => onOpen(ranked[0].id)} />}</View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.found}>
         {ranked.map(food => <Pressable key={food.id} accessibilityRole="button" accessibilityLabel={`Open ${food.name} Food Lens`} onPress={() => onOpen(food.id)} style={[s.foundCard, food.id === activeId && s.foundActive]}>
           <DishImage id={food.id} width={64} height={42} /><Text numberOfLines={1} style={s.foundName}>{food.name}</Text><Text style={s.foundScore}>{matchFor(food).score}%</Text>
@@ -101,24 +108,25 @@ const s = StyleSheet.create({
   menuSub: { color: '#8A8474', fontSize: 10, letterSpacing: 2, textAlign: 'center', marginTop: 4, marginBottom: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6, marginHorizontal: -6, borderBottomWidth: 1, borderBottomColor: '#CFC9B8', borderStyle: 'dotted', borderRadius: 8 },
   rowFound: { backgroundColor: 'rgba(79,99,246,0.06)' },
-  rowActive: { backgroundColor: 'rgba(221,244,90,0.28)', borderWidth: 2, borderColor: c.lime, borderStyle: 'solid', marginVertical: 1 },
+  rowActive: { backgroundColor: 'rgba(221,244,90,0.35)', borderWidth: 1.5, borderColor: c.ink, borderStyle: 'solid', marginVertical: 1 },
+  activeLine: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 2 }, activeName: { color: c.ink, fontSize: 12, fontWeight: '600' },
   rowName: { color: '#2A2620', fontSize: 15, fontWeight: '600' }, rowPrice: { color: '#7A7465', fontSize: 15, fontWeight: '500' },
   rowLead: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-  tag: { backgroundColor: 'rgba(17,18,20,0.88)', borderRadius: 9, paddingHorizontal: 6, paddingVertical: 2 },
-  tagActive: { backgroundColor: c.blue },
+  tag: { backgroundColor: c.blue, borderRadius: 9, paddingHorizontal: 6, paddingVertical: 2 },
+  tagActive: { backgroundColor: c.lime, borderWidth: 1.2, borderColor: c.ink },
   tagText: { color: c.white, fontSize: 10, fontWeight: '700' },
   pop: { position: 'absolute', right: -44, bottom: 18 },
   sweep: { position: 'absolute', left: 0, right: 0, height: 64, marginTop: -62 },
   sweepGlow: { flex: 1, backgroundImage: 'linear-gradient(rgba(221,244,90,0), rgba(221,244,90,0.22))' } as object,
   sweepLine: { height: 2, backgroundColor: c.lime },
-  status: { position: 'absolute', top: 14, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(17,18,20,0.72)', borderRadius: 14, paddingHorizontal: 11, paddingVertical: 6 },
+  status: { position: 'absolute', top: 14, zIndex: 4, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(17,18,20,0.72)', borderRadius: 14, paddingHorizontal: 11, paddingVertical: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.white }, statusText: { color: c.white, fontSize: 12, fontWeight: '600' },
-  sheet: { borderRadius: 28, backgroundColor: c.white, padding: 16, gap: 12 },
+  sheet: { borderRadius: 30, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, padding: 16, gap: 12 },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sheetTitle: { color: c.ink, fontSize: 16, fontWeight: '700' }, sheetHint: { color: c.muted, fontSize: 12 }, replay: { color: c.blue, fontSize: 12, fontWeight: '700' },
+  sheetTitle: { color: c.ink, fontSize: 17, fontWeight: '700' }, sheetHint: { color: c.muted, fontSize: 12 }, replay: { color: c.blue, fontSize: 12, fontWeight: '600' },
   found: { gap: 8 },
-  foundCard: { width: 78, minHeight: 92, borderRadius: 16, backgroundColor: c.cream, padding: 8, alignItems: 'center', gap: 2 },
-  foundActive: { backgroundColor: c.lavender, borderWidth: 1.5, borderColor: c.blue },
+  foundCard: { width: 78, minHeight: 96, borderRadius: 20, backgroundColor: c.cream, padding: 8, alignItems: 'center', gap: 2 },
+  foundActive: { backgroundColor: c.lavender, borderWidth: 2, borderColor: c.ink },
   foundName: { color: c.ink, fontSize: 12, fontWeight: '600', maxWidth: 66 }, foundScore: { color: c.blue, fontSize: 11, fontWeight: '700' },
   placeholder: { backgroundColor: c.gray, opacity: 0.6 },
 });

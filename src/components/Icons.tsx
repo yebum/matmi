@@ -1,6 +1,6 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-export type IconName = 'home' | 'camera' | 'user' | 'back' | 'close' | 'bookmark' | 'check' | 'chevron' | 'play' | 'image' | 'rotate' | 'warn' | 'sparkle';
+export type IconName = 'home' | 'camera' | 'user' | 'back' | 'close' | 'bookmark' | 'check' | 'chevron' | 'play' | 'image' | 'rotate' | 'warn' | 'sparkle' | 'arrowRight' | 'arrowLeft' | 'search' | 'steam';
 
 export function Icon({ name, size = 22, color = '#111214', fill = false }: { name: IconName; size?: number; color?: string; fill?: boolean }) {
   const common = { fill: 'none', stroke: color, strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -17,6 +17,10 @@ export function Icon({ name, size = 22, color = '#111214', fill = false }: { nam
     {name === 'image' && <><Rect x={3} y={4} width={18} height={16} rx={3} {...common} /><Circle cx={9} cy={10} r={2} {...common} /><Path d="M21 16l-5-5-9 9" {...common} /></>}
     {name === 'rotate' && <><Path d="M20 12a8 8 0 1 1-2.3-5.7" {...common} strokeWidth={2.2} /><Path d="M20 4v5h-5" {...common} strokeWidth={2.2} /></>}
     {name === 'warn' && <><Circle cx={12} cy={12} r={9} {...common} strokeWidth={2} /><Path d="M12 7v6M12 16.5v.5" {...common} strokeWidth={2.2} /></>}
-    {name === 'sparkle' && <Path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill={color} />}
+    {name === 'sparkle' && <Path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill={color} />}
+    {name === 'arrowRight' && <Path d="M4 12h15M13 6l6 6-6 6" {...common} strokeWidth={2.6} />}
+    {name === 'arrowLeft' && <Path d="M20 12H5M11 6l-6 6 6 6" {...common} strokeWidth={2.4} />}
+    {name === 'search' && <><Circle cx={11} cy={11} r={7} {...common} strokeWidth={2.2} /><Path d="M20 20l-3.5-3.5" {...common} strokeWidth={2.2} /></>}
+    {name === 'steam' && <Path d="M12 22c-4-3.5 4-5.5 0-10s4-6 0-10" {...common} strokeWidth={2.4} />}
   </Svg>;
 }

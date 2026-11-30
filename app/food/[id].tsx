@@ -1,29 +1,18 @@
 import { useEffect } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 import { Icon } from '../../src/components/Icons';
-import { Eyebrow, IconButton, PageHeader, PrimaryButton, Screen, TagChip, display } from '../../src/components/UI';
+import { DishImage, Eyebrow, IconButton, PageHeader, PrimaryButton, Screen, Sticker, TagChip, display } from '../../src/components/UI';
+import { familiarAnchor } from '../../src/data/catalog/familiar';
 import { foodCultures, sensitivityFields } from '../../src/data/personalization';
 import { getSupportedFood } from '../../src/data/supportedFoods';
 import { useProfile } from '../../src/store/ProfileContext';
-import { colors as c } from '../../src/theme';
+import { colors as c, hasDishImage } from '../../src/theme';
 import { FoodModelPreview } from '../../src/components/FoodModelPreview';
 import { AllergenWarning } from '../../src/components/AllergenWarning';
 import { CommunityLens } from '../../src/components/CommunityLens';
 
 const comfortKeys = ['spicy', 'rich', 'strongAroma'] as const;
-
-function MatchRing({ score }: { score: number }) {
-  const r = 34, length = 2 * Math.PI * r;
-  return <View style={s.ring} accessibilityLabel={`${score}% taste match`}>
-    <Svg width={80} height={80} viewBox="0 0 80 80" style={{ position: 'absolute' }}>
-      <Circle cx={40} cy={40} r={r} stroke={c.lavender} strokeWidth={8} fill="none" />
-      <Circle cx={40} cy={40} r={r} stroke={score >= 50 ? c.blue : c.muted} strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${length * score / 100} ${length}`} transform="rotate(-90 40 40)" />
-    </Svg>
-    <Text style={[s.ringScore, display]}>{score}</Text><Text style={s.ringLabel}>MATCH</Text>
-  </View>;
-}
 
 export default function FoodDetail() {
   const router = useRouter();
@@ -41,30 +30,35 @@ export default function FoodDetail() {
   const fit = match.allergenConflicts.length ? 'Check allergens first' : match.score >= 75 ? 'Strong fit for you' : match.score >= 50 ? 'Worth a try' : 'Consider first';
   const tags = [...dish.tasteTags, ...dish.textureTags].slice(0, 4);
   const back = () => router.canGoBack() ? router.back() : router.push('/home');
-  return <Screen nav="camera" scroll bleed contentStyle={s.content}>
-    <View>
-      <FoodModelPreview food={dish} height={340} />
-      <View style={s.stageHeader} pointerEvents="box-none">
-        <IconButton icon="back" label="Back" onPress={back} />
-        <IconButton icon="bookmark" label={saved ? 'Saved' : 'Save dish'} tone={saved ? 'lime' : 'white'} filled={saved} onPress={() => saveDishToTry(dish.id)} />
-      </View>
+  return <Screen nav="camera" scroll tone="lavender" contentStyle={s.content}>
+    <View style={s.header}>
+      <IconButton icon="arrowLeft" label="Back" onPress={back} />
+      <IconButton icon="bookmark" label={saved ? 'Saved' : 'Save dish'} tone={saved ? 'lime' : 'white'} filled={saved} onPress={() => saveDishToTry(dish.id)} />
     </View>
-    <View style={s.body}>
-      <View style={s.titleRow}>
-        <View style={s.titleBlock}>
-          <Eyebrow>{dish.country} · {dish.category}</Eyebrow>
-          <Text style={[s.name, display]}>{dish.name}</Text>
-          <Text style={s.subtitle}>{dish.subtitle}{dish.nativeName && dish.nativeName !== dish.name ? ` · ${dish.nativeName}` : ''} · {fit}</Text>
-        </View>
-        <MatchRing score={match.score} />
-      </View>
+    <View style={s.stage}>
+      <View pointerEvents="none" style={s.rim} />
+      <View style={s.steam}><Icon name="steam" size={30} color={c.blue} /></View>
+      {hasDishImage(dish.id) ? <DishImage id={dish.id} width={300} height={220} style={s.hero} /> : <DishImage id={dish.id} width={210} height={130} style={[s.hero, { marginBottom: -50 }]} />}
+    </View>
+    <View style={s.sheet}>
+      <Text style={[s.bigNumber, display]}>{match.score}</Text>
+      <Text style={s.bigLabel}>% TASTE MATCH</Text>
+      <Eyebrow>{dish.country} · {dish.category}</Eyebrow>
+      <Text style={[s.name, display]}>{dish.name}</Text>
+      <Text style={s.subtitle}>{dish.subtitle}{dish.nativeName && dish.nativeName !== dish.name ? ` · ${dish.nativeName}` : ''} · {fit}</Text>
       <View style={s.tags}>{tags.map((tag, index) => <TagChip key={tag} title={tag} lime={index === 1} />)}</View>
       <AllergenWarning conflicts={match.allergenConflicts} />
       <View style={s.familiar}>
         <Eyebrow color={c.lime}>Make it familiar · for {cultureLabel} taste</Eyebrow>
+        <Sticker>≈ {familiarAnchor(dish.id, culture, dish.subtitle)}</Sticker>
         <Text style={[s.comparison, display]}>{comparison}</Text>
         <Text style={s.context}>{dish.description}</Text>
       </View>
+      {dish.hasModel && <View style={s.media}>
+        <FoodModelPreview food={dish} height={210} compact />
+      </View>}
+    </View>
+    <View style={s.body}>
       <View style={s.card}>
         <View style={s.cardHeader}><Text style={s.cardTitle}>Taste vs. your comfort</Text>
           <View style={s.legend}><View style={s.legendDish} /><Text style={s.legendText}>Dish</Text><View style={s.legendYou} /><Text style={s.legendText}>You</Text></View></View>
@@ -95,21 +89,25 @@ export default function FoodDetail() {
   </Screen>;
 }
 const s = StyleSheet.create({
-  content: { paddingHorizontal: 0, paddingTop: 0 },
+  content: { paddingHorizontal: 0, paddingTop: 4 },
   missing: { color: c.ink, marginTop: 20 },
-  stageHeader: { position: 'absolute', top: 16, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between' },
-  body: { paddingHorizontal: 16, paddingTop: 18, gap: 10 },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, paddingHorizontal: 4 },
-  titleBlock: { flex: 1, minWidth: 0, gap: 6 },
-  name: { color: c.ink, fontSize: 36, lineHeight: 38, fontWeight: '800', letterSpacing: -1 },
-  subtitle: { color: c.muted, fontSize: 12, lineHeight: 17 },
-  ring: { width: 80, height: 80, alignItems: 'center', justifyContent: 'center' },
-  ringScore: { color: c.ink, fontSize: 22, lineHeight: 24, fontWeight: '800' }, ringLabel: { color: c.muted, fontSize: 9, fontWeight: '700', letterSpacing: 0.6 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 4, marginBottom: 4 },
-  familiar: { borderRadius: 26, backgroundColor: c.ink, padding: 18, gap: 8 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, zIndex: 2 },
+  stage: { height: 200, alignItems: 'center', justifyContent: 'flex-end', zIndex: 1 },
+  rim: { position: 'absolute', left: -20, right: -20, bottom: 10, height: 110, borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(79,99,246,0.3)' },
+  steam: { position: 'absolute', left: 70, top: 6 },
+  hero: { marginBottom: -70, transform: [{ rotate: '-8deg' }] },
+  sheet: { marginHorizontal: 16, borderRadius: 40, backgroundColor: c.white, borderWidth: 2.5, borderColor: c.ink, paddingHorizontal: 22, paddingTop: 92, paddingBottom: 22, gap: 8, overflow: 'hidden' },
+  bigNumber: { position: 'absolute', right: 8, top: 36, fontSize: 150, lineHeight: 160, fontWeight: '700', color: c.lavender, letterSpacing: -6 },
+  bigLabel: { position: 'absolute', right: 22, top: 26, fontSize: 10, fontWeight: '600', color: c.blue, letterSpacing: 0.6 },
+  body: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
+  name: { color: c.ink, fontSize: 42, lineHeight: 50, fontWeight: '700', letterSpacing: -1 },
+  subtitle: { color: c.muted, fontSize: 12, lineHeight: 17, marginTop: -4 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, marginBottom: 4 },
+  media: { borderRadius: 28, overflow: 'hidden', borderWidth: 2, borderColor: c.ink, marginTop: 4 },
+  familiar: { borderRadius: 26, backgroundColor: c.ink, padding: 18, gap: 10, marginTop: 4 },
   comparison: { color: c.white, fontSize: 19, lineHeight: 24, fontWeight: '700' },
   context: { color: '#B9BBC3', fontSize: 12, lineHeight: 18 },
-  card: { borderRadius: 26, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.line, paddingHorizontal: 18, paddingVertical: 16, gap: 11 },
+  card: { borderRadius: 26, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, paddingHorizontal: 18, paddingVertical: 16, gap: 11 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardTitle: { color: c.ink, fontSize: 14, fontWeight: '700' },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 5 }, legendDish: { width: 10, height: 6, borderRadius: 3, backgroundColor: c.blue }, legendYou: { width: 2, height: 10, backgroundColor: c.ink, marginLeft: 6 }, legendText: { color: c.muted, fontSize: 11 },

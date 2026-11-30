@@ -14,7 +14,7 @@ function isIOSDevice(): boolean {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-export function FoodModelPreview({ food, height = 330 }: { food: SupportedFood; height?: number }) {
+export function FoodModelPreview({ food, height = 330, compact = false }: { food: SupportedFood; height?: number; compact?: boolean }) {
   const [resolved, setResolved] = useState<{ foodId: string; asset: AvailableModel | null } | null>(null);
   const [stage, setStage] = useState<'checking' | 'loading' | 'ready' | 'error'>('checking');
   const [arAvailable, setArAvailable] = useState(false);
@@ -80,7 +80,7 @@ export function FoodModelPreview({ food, height = 330 }: { food: SupportedFood; 
   }, [asset?.src, asset?.iosSrc, food.name, retry]);
 
   const showPoster = stage !== 'ready';
-  return <View style={[s.stage, { height }]}>
+  return <View style={[s.stage, compact && s.compactStage, { height }]}>
     <View pointerEvents="none" style={s.turntable} />
     {showPoster && <View pointerEvents="none" style={s.posterWrap}>{hasDishImage(food.id) ? <Image source={{ uri: dishImage(food.id) }} resizeMode="contain" style={s.poster} accessibilityLabel={`${food.name}`} /> : <DishImage id={food.id} width={250} height={180} />}</View>}
     {asset && <div ref={hostRef} style={{ position: 'absolute', inset: 0, opacity: stage === 'ready' ? 1 : 0, transition: 'opacity .5s ease' }} />}
@@ -95,6 +95,7 @@ export function FoodModelPreview({ food, height = 330 }: { food: SupportedFood; 
 
 const s = StyleSheet.create({
   stage: { width: '100%', overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: c.lavender, backgroundImage: 'radial-gradient(90% 80% at 50% 58%, #FFFFFF 0%, #EEF0FF 62%)' } as object,
+  compactStage: { borderRadius: 0, backgroundColor: '#4F63F6', backgroundImage: 'linear-gradient(160deg, #6A79FF 0%, #2C37B5 100%)' } as object,
   turntable: { position: 'absolute', left: '14%', right: '14%', bottom: '17%', height: 64, borderRadius: 200, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(79,99,246,0.45)' },
   posterWrap: { position: 'absolute', left: 0, right: 0, top: 54, bottom: 40, alignItems: 'center', justifyContent: 'center' },
   poster: { width: '78%', height: '100%' },

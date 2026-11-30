@@ -1,86 +1,102 @@
+import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Icon } from '../src/components/Icons';
-import { DishImage, Eyebrow, Screen, display } from '../src/components/UI';
+import { DishImage, LimeArrowButton, LogoBadge, Screen, Sticker, display } from '../src/components/UI';
+import { familiarAnchor } from '../src/data/catalog/familiar';
 import { foodCultures } from '../src/data/personalization';
 import { supportedFoods } from '../src/data/supportedFoods';
-import { colors as c } from '../src/theme';
-import { useMenuImageInput } from '../src/components/MenuImageInput';
 import { useProfile } from '../src/store/ProfileContext';
+import { colors as c } from '../src/theme';
 
-function greeting() {
-  const hour = new Date().getHours();
-  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+const CARD = 234;
+const GAP = 16;
+
+/** Dashed rims and specks behind the carousel: the bowl outline from the MATMI logo, not outer space. */
+function Backdrop({ width }: { width: number }) {
+  const specks = [[32, 170, 3], [width - 40, 190, 3], [30, 350, 2], [width - 34, 330, 2], [50, 640, 2], [width - 50, 660, 3]];
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View style={[s.rim, { width: width + 180, height: width + 180, left: -90, top: 390 }]} />
+    <View style={[s.rim, { width: width + 20, height: width + 20, left: -10, top: 470, opacity: 0.6 }]} />
+    {specks.map(([x, y, size], i) => <View key={i} style={{ position: 'absolute', left: x, top: y, width: size, height: size, borderRadius: size, backgroundColor: 'rgba(255,255,255,0.8)' }} />)}
+    <View style={{ position: 'absolute', right: 40, top: 128 }}><Icon name="sparkle" size={20} color={c.lime} /></View>
+    <View style={{ position: 'absolute', left: 20, top: 300 }}><Icon name="sparkle" size={12} color={c.white} /></View>
+  </View>;
 }
 
 export default function Home() {
   const router = useRouter();
+  const { width: windowWidth } = useWindowDimensions();
+  const width = Math.min(430, windowWidth);
   const { culture, matchFor } = useProfile();
-  const picker = useMenuImageInput(() => router.push({ pathname: '/scanner', params: { mode: 'photo' } }));
   const code = foodCultures.find(item => item.value === culture)?.code ?? 'KR';
-  const ranked = [...supportedFoods].sort((a, b) => matchFor(b).score - matchFor(a).score);
-  return <Screen nav="home" scroll contentStyle={s.content}>{picker.inputs}
-    <View style={s.top}><Text style={s.greeting}>{greeting()}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Open My MATMI" onPress={() => router.push('/profile')} style={s.avatar}><Text style={s.avatarText}>{code}</Text></Pressable></View>
-    <Text style={[s.title, display]}>{'What are we\ntrying today?'}</Text>
-    <View style={s.scan}>
-      <View style={s.scanTop}>
-        <View style={s.scanCopy}><Eyebrow color={c.lime}>Menu Lens</Eyebrow><Text style={[s.scanTitle, display]}>{'Point at a menu.\nGet the taste.'}</Text></View>
-        <View style={s.viewfinder}>
-          <Svg width={112} height={112} viewBox="0 0 120 120" style={{ position: 'absolute' }}><Path d="M2 24V12A10 10 0 0 1 12 2h12M96 2h12a10 10 0 0 1 10 10v12M118 96v12a10 10 0 0 1-10 10H96M24 118H12A10 10 0 0 1 2 108V96" fill="none" stroke={c.lime} strokeWidth={3} strokeLinecap="round" /></Svg>
-          <DishImage id="tteokbokki" width={92} height={64} />
-        </View>
-      </View>
-      <View style={s.scanActions}>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/scanner')} style={({ pressed }) => [s.scanButton, pressed && s.pressed]}><Text style={s.scanButtonText}>Scan a menu</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={picker.openUpload} style={({ pressed }) => [s.uploadButton, pressed && s.pressed]}><Icon name="image" size={16} color={c.white} /><Text style={s.uploadText}>Upload photo</Text></Pressable>
-      </View>
+  const ranked = useMemo(() => [...supportedFoods].sort((a, b) => matchFor(b).score - matchFor(a).score).slice(0, 12), [matchFor]);
+  const [active, setActive] = useState(0);
+  const side = (width - CARD) / 2;
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const index = Math.round(event.nativeEvent.contentOffset.x / (CARD + GAP));
+    if (index !== active) setActive(Math.max(0, Math.min(ranked.length - 1, index)));
+  };
+  const open = (id: string) => router.push({ pathname: '/food/[id]', params: { id } });
+  const current = ranked[active];
+  return <Screen tone="blue" nav="home" scroll contentStyle={s.content}>
+    <Backdrop width={width} />
+    <View style={s.top}>
+      <View style={s.brand}><LogoBadge /><Text style={s.tagline}>Taste The World</Text></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Open My MATMI" onPress={() => router.push('/profile')} style={s.avatar}><Text style={s.avatarText}>{code}</Text></Pressable>
     </View>
-    {picker.error && <Text style={s.error}>{picker.error}</Text>}
-    <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/scanner', params: { mode: 'demo' } })} style={({ pressed }) => [s.demo, pressed && s.pressed]}>
-      <View style={s.menuGlyph}>{[30, 22, 30, 26].map((w, i) => <View key={i} style={[s.menuLine, { width: w }, i === 1 && { backgroundColor: c.blue }]} />)}</View>
-      <View style={s.demoCopy}><Text style={s.demoTitle}>No menu nearby?</Text><Text style={s.demoText}>Try our sample street-food menu</Text></View>
-      <View style={s.tryChip}><Text style={s.tryText}>Try</Text><Icon name="play" size={11} /></View>
-    </Pressable>
-    <View style={s.sectionHeader}><Text style={[s.sectionTitle, display]}>Best matches for you</Text><Pressable accessibilityRole="link" onPress={() => router.push('/dishes' as never)}><Text style={s.sectionLink}>All {supportedFoods.length} dishes →</Text></Pressable></View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.carousel} contentContainerStyle={s.carouselContent}>
-      {ranked.slice(0, 10).map(food => {
+    <Text style={[s.title, display]}>Unfamiliar food,{'\n'}made <Text style={{ color: c.lime }}>familiar.</Text></Text>
+    <View style={s.actions}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/scanner')} style={({ pressed }) => [s.scan, pressed && s.pressed]}><Icon name="camera" size={16} color={c.ink} /><Text style={s.scanText}>Scan a menu</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/scanner', params: { mode: 'demo' } })} style={({ pressed }) => [s.sample, pressed && s.pressed]}><Icon name="play" size={12} color={c.white} /><Text style={s.sampleText}>Sample menu</Text></Pressable>
+    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32}
+      snapToInterval={CARD + GAP} decelerationRate="fast" style={[s.carousel, { scrollSnapType: 'x mandatory' } as object]}
+      contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingTop: 96 }}>
+      {ranked.map((food, index) => {
         const score = matchFor(food).score;
-        return <Pressable key={food.id} accessibilityRole="button" accessibilityLabel={`${food.name}, ${score}% match`} onPress={() => router.push({ pathname: '/food/[id]', params: { id: food.id } })} style={({ pressed }) => [s.dish, pressed && s.pressed]}>
-          <DishImage id={food.id} width={124} height={88} style={s.dishImage} />
-          <Text style={s.dishName}>{food.name}</Text><Text numberOfLines={1} style={s.dishMeta}>{food.subtitle}</Text>
-          <View style={[s.dishMatch, score < 80 && { backgroundColor: c.paleLime }]}><Text style={s.dishMatchText}>{score}%</Text></View>
+        const focused = index === active;
+        return <Pressable key={food.id} accessibilityRole="button" accessibilityLabel={`${food.name}, ${score}% match`} onPress={() => open(food.id)}
+          style={[s.cardWrap, { scrollSnapAlign: 'center' } as object, !focused && { opacity: 0.85, transform: [{ scale: 0.92 }] }]}>
+          <View style={[s.card, !focused && { backgroundColor: c.lavender }]}>
+            <Text style={[s.bigNumber, display]}>{score}</Text>
+            <Text style={s.bigLabel}>% MATCH</Text>
+            <Text numberOfLines={1} style={s.eyebrow}>{food.country.toUpperCase()} · {food.category}</Text>
+            <Text numberOfLines={1} style={[s.name, display]}>{food.name}</Text>
+            <Sticker>≈ {familiarAnchor(food.id, culture, food.subtitle)}</Sticker>
+            <Text numberOfLines={3} style={s.desc}>{food.description}</Text>
+          </View>
+          <DishImage id={food.id} width={210} height={150} style={s.hero} />
         </Pressable>;
       })}
     </ScrollView>
+    <View style={s.next}>
+      {current && <LimeArrowButton label={`Open ${current.name} Food Lens`} onPress={() => open(current.id)} />}
+      <Text style={s.caption}>Your {ranked.length} best matches · <Text onPress={() => router.push('/dishes' as never)} style={s.link}>all {supportedFoods.length} dishes →</Text></Text>
+    </View>
   </Screen>;
 }
 const s = StyleSheet.create({
-  content: { paddingHorizontal: 16 },
-  pressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 4 },
-  greeting: { color: c.muted, fontSize: 13 },
-  avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: c.lime, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: c.ink, fontSize: 13, fontWeight: '700' },
-  title: { color: c.ink, fontSize: 30, lineHeight: 32, fontWeight: '800', letterSpacing: -0.9, paddingHorizontal: 4, marginTop: 6, marginBottom: 18 },
-  scan: { borderRadius: 30, backgroundColor: c.ink, padding: 20, gap: 18 },
-  scanTop: { flexDirection: 'row', justifyContent: 'space-between' }, scanCopy: { flex: 1, gap: 8, paddingTop: 2 },
-  scanTitle: { color: c.white, fontSize: 24, lineHeight: 26, fontWeight: '800', letterSpacing: -0.5 },
-  viewfinder: { width: 112, height: 112, alignItems: 'center', justifyContent: 'center' },
-  scanActions: { flexDirection: 'row', gap: 8 },
-  scanButton: { flex: 1, height: 48, borderRadius: 15, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }, scanButtonText: { color: c.ink, fontSize: 14, fontWeight: '600' },
-  uploadButton: { flex: 1, height: 48, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.12)', flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }, uploadText: { color: c.white, fontSize: 14, fontWeight: '600' },
-  error: { color: c.caution, fontSize: 12, marginTop: 10, paddingHorizontal: 4 },
-  demo: { marginTop: 12, borderRadius: 22, backgroundColor: c.paper, borderWidth: 1.5, borderColor: c.ink, borderStyle: 'dashed', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  menuGlyph: { width: 46, height: 56, borderRadius: 8, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.ink, paddingHorizontal: 7, paddingVertical: 9, gap: 5 },
-  menuLine: { height: 3, borderRadius: 2, backgroundColor: c.line },
-  demoCopy: { flex: 1, gap: 3 }, demoTitle: { color: c.ink, fontSize: 14, fontWeight: '600' }, demoText: { color: c.muted, fontSize: 12 },
-  tryChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: c.lime, borderRadius: 16, borderWidth: 1.5, borderColor: c.ink, paddingHorizontal: 12, height: 32 }, tryText: { color: c.ink, fontSize: 12, fontWeight: '600' },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4, marginTop: 24, marginBottom: 12 },
-  sectionTitle: { color: c.ink, fontSize: 18, fontWeight: '700', letterSpacing: -0.3 }, sectionLink: { color: c.blue, fontSize: 12, fontWeight: '600' },
-  carousel: { marginHorizontal: -16, flexGrow: 0 }, carouselContent: { paddingHorizontal: 16, gap: 10 },
-  dish: { width: 150, borderRadius: 24, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.line, paddingTop: 10, paddingHorizontal: 12, paddingBottom: 12 },
-  dishImage: { alignSelf: 'center', marginBottom: 4 },
-  dishName: { color: c.ink, fontSize: 15, fontWeight: '600' }, dishMeta: { color: c.muted, fontSize: 11, marginTop: 2 },
-  dishMatch: { position: 'absolute', right: 10, top: 10, backgroundColor: c.lime, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3 }, dishMatchText: { color: c.ink, fontSize: 11, fontWeight: '700' },
+  content: { paddingHorizontal: 0, paddingTop: 4 },
+  pressed: { opacity: 0.86, transform: [{ scale: 0.98 }] },
+  rim: { position: 'absolute', borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tagline: { color: c.lime, fontSize: 12, fontWeight: '500' },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.lime, borderWidth: 2, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: c.ink, fontSize: 13, fontWeight: '700' },
+  title: { color: c.white, fontSize: 33, lineHeight: 40, fontWeight: '700', paddingHorizontal: 24, marginTop: 30 },
+  actions: { flexDirection: 'row', gap: 10, paddingHorizontal: 24, marginTop: 18 },
+  scan: { height: 44, borderRadius: 22, backgroundColor: c.lime, borderWidth: 2, borderColor: c.ink, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 }, scanText: { color: c.ink, fontSize: 13, fontWeight: '600' },
+  sample: { height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 }, sampleText: { color: c.white, fontSize: 13, fontWeight: '600' },
+  carousel: { flexGrow: 0, marginTop: 4 },
+  cardWrap: { width: CARD },
+  card: { height: 300, borderRadius: 34, backgroundColor: c.white, borderWidth: 2.5, borderColor: c.ink, paddingHorizontal: 20, paddingTop: 92, overflow: 'hidden', shadowColor: '#0A1060', shadowOpacity: 0.3, shadowRadius: 30, shadowOffset: { width: 0, height: 16 } },
+  hero: { position: 'absolute', top: -86, alignSelf: 'center' },
+  bigNumber: { position: 'absolute', right: 10, bottom: 8, fontSize: 118, lineHeight: 120, fontWeight: '700', color: c.lavender, letterSpacing: -4 },
+  bigLabel: { position: 'absolute', right: 20, bottom: 14, fontSize: 10, fontWeight: '600', color: c.blue, letterSpacing: 0.6 },
+  eyebrow: { color: c.blue, fontSize: 10, fontWeight: '600', letterSpacing: 0.8 },
+  name: { color: c.ink, fontSize: 28, lineHeight: 36, fontWeight: '700', marginBottom: 8 },
+  desc: { color: c.muted, fontSize: 12, lineHeight: 18, marginTop: 10, maxWidth: 170 },
+  next: { alignItems: 'center', marginTop: -36, gap: 10 },
+  caption: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: '500' }, link: { color: c.lime, fontWeight: '600' },
 });

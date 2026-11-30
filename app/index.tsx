@@ -1,59 +1,65 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Icon } from '../src/components/Icons';
 import { MatmiLogo } from '../src/components/MatmiLogo';
-import { DishImage, PrimaryButton, Screen, SecondaryButton, display, textStyles } from '../src/components/UI';
+import { DishImage, Screen, Sticker, display } from '../src/components/UI';
+import { familiarAnchor } from '../src/data/catalog/familiar';
 import { getSupportedFood } from '../src/data/supportedFoods';
 import { useProfile } from '../src/store/ProfileContext';
 import { colors as c } from '../src/theme';
 
-const stickers = [
-  { id: 'pho', x: 0.04, y: 0.7, rotate: '5deg' },
-  { id: 'langos', x: 0.5, y: 0.77, rotate: '-4deg' },
-  { id: 'pad-thai', x: 0.27, y: 0.87, rotate: '2deg' },
+// Dishes orbiting the logo bowl, each with its "≈ familiar" sticker — the product in one picture.
+const orbit = [
+  { id: 'pho', x: 0.0, y: 0.66, rotate: '-5deg' },
+  { id: 'langos', x: 0.46, y: 0.75, rotate: '4deg' },
+  { id: 'pad-thai', x: 0.1, y: 0.86, rotate: '-2deg' },
 ] as const;
 
 export default function Welcome() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { matchFor, onboardingCompleted } = useProfile();
-  const heroWidth = Math.min(430, width) - 32;
-  const heroHeight = Math.round(Math.min(430, heroWidth * 1.2));
-  const disc = Math.round(heroHeight * 0.63);
-  return <Screen contentStyle={s.root}>
+  const { onboardingCompleted, culture } = useProfile();
+  const w = Math.min(430, width);
+  const stage = Math.round(Math.min(440, w * 1.12));
+  const disc = Math.round(w * 0.6);
+  return <Screen tone="blue" contentStyle={s.root}>
     <View>
-      <View style={[s.hero, { height: heroHeight }]}>
-        <View style={[s.orbit, { width: heroWidth + 22, height: heroWidth + 22, borderRadius: heroWidth, left: -11, top: -6 }]} />
-        <View style={[s.disc, { width: disc, height: disc, borderRadius: disc / 2, left: (heroWidth - disc) / 2, top: heroHeight * 0.09 }]}><MatmiLogo size={disc * 0.66} /></View>
-        {stickers.map(item => {
+      <View style={[s.stage, { height: stage }]}>
+        <View pointerEvents="none" style={[s.rim, { width: w + 60, height: w + 60, left: -30 - 16, top: 0 }]} />
+        <View style={[s.disc, { width: disc, height: disc, borderRadius: disc, left: (w - 32 - disc) / 2, top: stage * 0.06 }]}><MatmiLogo size={disc * 0.66} /></View>
+        <View style={{ position: 'absolute', right: 18, top: 30 }}><Icon name="sparkle" size={20} color={c.lime} /></View>
+        {orbit.map(item => {
           const food = getSupportedFood(item.id);
           if (!food) return null;
-          return <View key={item.id} style={[s.sticker, { left: heroWidth * item.x, top: heroHeight * item.y - 20, transform: [{ rotate: item.rotate }] }]}>
-            <DishImage id={food.id} width={40} height={30} /><Text style={s.stickerName}>{food.name}</Text>
-            <View style={s.stickerMatch}><Text style={s.stickerMatchText}>{matchFor(food).score}%</Text></View>
+          return <View key={item.id} style={[s.chip, { left: (w - 32) * item.x, top: stage * item.y - 22, transform: [{ rotate: item.rotate }] }]}>
+            <DishImage id={food.id} width={44} height={32} />
+            <View><Text style={s.chipName}>{food.name}</Text><Text style={s.chipLike}>≈ {familiarAnchor(food.id, culture, food.subtitle)}</Text></View>
           </View>;
         })}
       </View>
-      <Text style={[s.title, display]}>Turn unfamiliar food into a <Text style={{ color: c.blue }}>familiar</Text> one.</Text>
-      <Text style={[textStyles.body, s.description]}>Scan a local menu and understand each dish through foods you already know.</Text>
+      <Text style={[s.title, display]}>Unfamiliar food,{'\n'}made <Text style={{ color: c.lime }}>familiar.</Text></Text>
+      <Text style={s.lead}>Point your camera at a menu. MATMI explains each dish through foods you already know.</Text>
     </View>
     <View style={s.actions}>
-      <PrimaryButton title="Get started" onPress={() => router.push(onboardingCompleted ? '/home' : '/culture')} />
-      <SecondaryButton title="Try a sample menu" icon="play" onPress={() => router.push({ pathname: '/scanner', params: { mode: 'demo' } })} />
+      <Pressable accessibilityRole="button" onPress={() => router.push(onboardingCompleted ? '/home' : '/culture')} style={({ pressed }) => [s.primary, pressed && s.pressed]}><Text style={s.primaryText}>Get started</Text><Icon name="arrowRight" size={18} color={c.ink} /></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/scanner', params: { mode: 'demo' } })} style={({ pressed }) => [s.secondary, pressed && s.pressed]}><Icon name="play" size={13} color={c.white} /><Text style={s.secondaryText}>Try a sample menu</Text></Pressable>
       <Pressable accessibilityRole="button" onPress={() => router.push('/home')} style={s.existing}><Text style={s.existingText}>No camera or sign-up needed · <Text style={s.existingLink}>I already have a profile</Text></Text></Pressable>
     </View>
   </Screen>;
 }
 const s = StyleSheet.create({
   root: { justifyContent: 'space-between', paddingHorizontal: 16 },
-  hero: { borderRadius: 36, backgroundColor: c.blue, overflow: 'hidden', marginTop: 4, marginBottom: 26 },
-  orbit: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)', borderStyle: 'dashed' },
-  disc: { position: 'absolute', backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' },
-  sticker: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.ink, borderRadius: 16, paddingLeft: 6, paddingRight: 8, paddingVertical: 5 },
-  stickerName: { color: c.ink, fontSize: 12, fontWeight: '600' },
-  stickerMatch: { backgroundColor: c.lime, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }, stickerMatchText: { color: c.ink, fontSize: 11, fontWeight: '700' },
-  title: { color: c.ink, fontSize: 34, lineHeight: 36, fontWeight: '800', letterSpacing: -1, marginBottom: 12, paddingHorizontal: 8 },
-  description: { maxWidth: 340, paddingHorizontal: 8 },
-  actions: { gap: 10, paddingTop: 24, paddingHorizontal: 4 },
-  existing: { minHeight: 30, alignItems: 'center', justifyContent: 'center' }, existingText: { color: c.muted, fontSize: 12, fontWeight: '500', textAlign: 'center' },
-  existingLink: { color: c.ink, textDecorationLine: 'underline' },
+  pressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
+  stage: { marginTop: 4 },
+  rim: { position: 'absolute', borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)' },
+  disc: { position: 'absolute', backgroundColor: c.white, borderWidth: 2.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' },
+  chip: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, borderRadius: 18, paddingLeft: 6, paddingRight: 12, paddingVertical: 5 },
+  chipName: { color: c.ink, fontSize: 12, fontWeight: '600' }, chipLike: { color: c.blue, fontSize: 10, fontWeight: '600' },
+  title: { color: c.white, fontSize: 34, lineHeight: 41, fontWeight: '700', marginTop: 6, paddingHorizontal: 8 },
+  lead: { color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 21, marginTop: 10, paddingHorizontal: 8, maxWidth: 360 },
+  actions: { gap: 10, paddingTop: 22, paddingHorizontal: 4 },
+  primary: { height: 56, borderRadius: 28, backgroundColor: c.lime, borderWidth: 2.5, borderColor: c.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, primaryText: { color: c.ink, fontSize: 16, fontWeight: '600' },
+  secondary: { height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, secondaryText: { color: c.white, fontSize: 15, fontWeight: '600' },
+  existing: { minHeight: 30, alignItems: 'center', justifyContent: 'center' }, existingText: { color: 'rgba(255,255,255,0.75)', fontSize: 12, fontWeight: '500', textAlign: 'center' },
+  existingLink: { color: c.white, textDecorationLine: 'underline' },
 });
