@@ -154,12 +154,13 @@ export default function LiveScanner() {
     top: clamp(box.y + box.height + 5, 6, Math.max(6, viewport.height - 40)) });
   const activeLayout = active && scannerOverlayLayout(active.screenBox, viewport.width, viewport.height);
 
-  const header = <View style={s.header}><IconButton icon="close" label="Close scanner" tone="glass" onPress={() => router.push('/home')} />
-    <Text style={s.headerTitle}>Menu Lens</Text>
-    {demoMode ? <View style={s.pill}><Text style={s.pillText}>Sample menu</Text></View>
-      : <Pressable accessibilityRole="button" onPress={() => { setPhotoMode(false); setDemoMode(true); }} style={[s.pill, s.pillOutline]}><Text style={[s.pillText, { color: c.lime }]}>Try sample</Text></Pressable>}</View>;
+  // v5 header: round close, a mode chip with a live dot, and the switch between sample and camera.
+  const header = <View style={s.header}><IconButton icon="arrowLeft" label="Close scanner" onPress={() => router.push('/home')} />
+    <View style={s.chip}><View style={s.chipDot} /><Text style={s.chipText}>{demoMode ? 'Sample menu' : 'Menu Lens'}</Text></View>
+    {demoMode ? <IconButton icon="camera" label="Use my camera instead" onPress={() => { setDemoMode(false); setCameraRetry(value => value + 1); }} />
+      : <IconButton icon="menu" label="Try the sample menu" onPress={() => { setPhotoMode(false); setDemoMode(true); }} />}</View>;
 
-  if (demoMode) return <Screen tone="scanner" scroll={false} contentStyle={s.root}>{header}
+  if (demoMode) return <Screen tone="scanner" scroll contentStyle={s.root}>{header}
     <SampleMenuScan matchFor={matchFor} onOpen={openDetail} culture={culture} />
     <Pressable accessibilityRole="button" onPress={() => { setDemoMode(false); setCameraRetry(value => value + 1); }} style={s.subtle}><Text style={s.subtleText}>Use my camera instead</Text></Pressable>
   </Screen>;
@@ -212,27 +213,26 @@ export default function LiveScanner() {
 
 const s = StyleSheet.create({
   root: { paddingTop: 4, paddingBottom: 12, paddingHorizontal: 12 }, header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 8 },
-  headerTitle: { color: c.white, fontSize: 16, fontWeight: '600' },
-  pill: { height: 30, borderRadius: 15, backgroundColor: c.lime, borderWidth: 1.5, borderColor: c.ink, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' }, pillOutline: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: c.lime },
-  pillText: { color: c.ink, fontSize: 12, fontWeight: '600' },
+  chip: { height: 40, borderRadius: 20, backgroundColor: c.white, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, shadowColor: '#3A44A8', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  chipDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: c.lime }, chipText: { color: c.ink, fontSize: 13, fontWeight: '500' },
   viewport: { flex: 1, minHeight: 400, borderRadius: 34, backgroundColor: '#1A1B1F', overflow: 'hidden', position: 'relative' },
   preview: { width: '100%', height: '100%' }, guide: { position: 'absolute', borderWidth: 2, borderColor: c.lime, borderRadius: 18 },
   cameraMessage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', padding: 24 },
   cameraMessageText: { color: c.white, textAlign: 'center', fontSize: 14, lineHeight: 20 },
-  demoFallback: { alignSelf: 'center', flexShrink: 0, minWidth: 236, alignItems: 'center', marginTop: 16, height: 46, borderRadius: 23, backgroundColor: c.lime, borderWidth: 2, borderColor: c.ink, justifyContent: 'center', paddingHorizontal: 18 },
+  demoFallback: { alignSelf: 'center', flexShrink: 0, minWidth: 236, alignItems: 'center', marginTop: 16, height: 46, borderRadius: 23, backgroundColor: c.lime, justifyContent: 'center', paddingHorizontal: 18 },
   demoFallbackText: { color: c.ink, fontSize: 14, fontWeight: '600' },
   marker: { position: 'absolute', minWidth: 120, maxWidth: 190, minHeight: 30, borderRadius: 12, backgroundColor: 'rgba(25,25,30,0.85)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 5 },
   markerText: { color: c.white, fontSize: 11, fontWeight: '700', textAlign: 'center' },
   activeOverlay: { position: 'absolute', alignItems: 'center' },
   activeLabel: { width: '100%', minHeight: 26, borderRadius: 12, backgroundColor: c.blue, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 3 },
-  prompt: { color: c.white, fontSize: 15, fontWeight: '600', textAlign: 'center', marginTop: 14 },
-  hint: { color: '#A9ACB5', fontSize: 11, textAlign: 'center', marginTop: 5, marginBottom: 10 },
+  prompt: { color: c.ink, fontSize: 15, fontWeight: '500', textAlign: 'center', marginTop: 14 },
+  hint: { color: c.muted, fontSize: 11, textAlign: 'center', marginTop: 5, marginBottom: 10 },
   scripts: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 8 },
-  script: { height: 30, minWidth: 54, borderRadius: 15, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
-  scriptOn: { backgroundColor: c.lime, borderColor: c.ink }, scriptText: { color: c.white, fontSize: 12, fontWeight: '600' },
-  error: { color: '#FF9B85', fontSize: 12, textAlign: 'center', marginBottom: 8 },
-  actions: { gap: 7 }, upload: { minHeight: 46, borderRadius: 15, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' },
+  script: { height: 30, minWidth: 54, borderRadius: 15, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  scriptOn: { backgroundColor: c.lime }, scriptText: { color: c.muted, fontSize: 12, fontWeight: '600' },
+  error: { color: c.caution, fontSize: 12, textAlign: 'center', marginBottom: 8 },
+  actions: { gap: 7 }, upload: { minHeight: 48, borderRadius: 24, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' },
   uploadText: { color: c.lime, fontSize: 13, fontWeight: '600' }, subtle: { minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-  subtleText: { color: '#A9ACB5', fontSize: 12, fontWeight: '500' },
+  subtleText: { color: c.muted, fontSize: 12, fontWeight: '500' },
   debug: { maxHeight: 98, padding: 8, borderRadius: 10, backgroundColor: c.gray, marginTop: 8 }, debugText: { color: c.ink, fontSize: 9 },
 });

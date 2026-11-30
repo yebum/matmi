@@ -6,7 +6,7 @@ import { colors as c } from '../theme';
 export function FoodComparisonCard({ dish, score, familiarity, texture, character, risk, highlighted = false }: {
   dish: SupportedFood; score: number; familiarity: string; texture: string; character: string; risk: string; highlighted?: boolean;
 }) {
-  return <View style={[s.compare, highlighted ? { backgroundColor: c.white, borderWidth: 2, borderColor: c.ink } : { backgroundColor: c.paleLime }]}>
+  return <View style={[s.compare, highlighted ? { backgroundColor: c.white } : { backgroundColor: c.paleLime }]}>
     <View style={s.compareHead}><Text style={s.compareName}>{dish.name}</Text><View style={s.score}><Text style={s.scoreText}>{score}%</Text></View></View>
     <Text style={s.character}>{character}</Text>
     <View style={s.fact}><Text style={s.factLabel}>Familiarity</Text><Text style={s.factValue}>{familiarity}</Text></View>
@@ -32,7 +32,7 @@ const s = StyleSheet.create({
   fact: { minHeight: 25, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   factLabel: { color: c.muted, fontSize: 11, fontWeight: '500' },
   factValue: { color: c.ink, fontSize: 11, fontWeight: '600', textAlign: 'right', flexShrink: 1 },
-  history: { minHeight: 128, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 15, gap: 10 },
+  history: { minHeight: 128, backgroundColor: c.white, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 15, gap: 10 },
   placeRow: { height: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   place: { color: c.ink, fontSize: 14, fontWeight: '600' }, date: { color: c.muted, fontSize: 11 },
   dishRow: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

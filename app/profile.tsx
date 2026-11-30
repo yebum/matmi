@@ -12,7 +12,7 @@ import { getSupportedFood, supportedFoods, type SupportedFood } from '../src/dat
 import { journeySummary } from '../src/features/foodJourney';
 import { listMyReviews, type MyReview } from '../src/services/communityReviews';
 import { useProfile } from '../src/store/ProfileContext';
-import { backgrounds, colors as c, countryCode } from '../src/theme';
+import { backgrounds, colors as c, countryCode, soft } from '../src/theme';
 
 type HistoryTab = 'Tried' | 'Reviews' | 'Saved';
 const likeOptions = ['Fried food', 'Cheese', 'Beef', 'Crispy', 'Spicy'];
@@ -82,7 +82,7 @@ export default function MyMatmi() {
         {[[metrics.foodsTried, 'Tried'], [savedDishIds.length, 'Saved'], [metrics.reviewsShared, 'Reviews']].map(([value, label]) => <View key={label}><Text style={[s.statValue, display]}>{value}</Text><Text style={s.statLabel}>{label}</Text></View>)}
       </View>
     </View>
-    {nextStop && <View style={[s.next, backgrounds.blue]}>
+    {nextStop && <View style={[s.next, { backgroundColor: c.blue }]}>
       <View pointerEvents="none" style={s.nextRim} />
       <DishImage id={nextStop.id} width={150} height={96} style={s.nextImage} />
       <Eyebrow color={c.lime}>Next stop · {nextStop.country}</Eyebrow>
@@ -134,42 +134,42 @@ export default function MyMatmi() {
 const s = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 32, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingTop: 4, marginBottom: 6 },
-  title: { color: c.ink, fontSize: 30, lineHeight: 32, fontWeight: '800', letterSpacing: -0.9 }, subtitle: { color: c.muted, fontSize: 12 },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: c.lime, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: c.ink, fontSize: 14, fontWeight: '700' },
-  passport: { borderRadius: 34, backgroundColor: c.white, borderWidth: 2.5, borderColor: c.ink, padding: 20, gap: 6, marginTop: 18 },
-  emblem: { position: 'absolute', right: 12, top: -28, width: 84, height: 84, borderRadius: 46, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' },
+  title: { color: c.ink, fontSize: 30, lineHeight: 36, fontWeight: '400', letterSpacing: -0.4 }, subtitle: { color: c.muted, fontSize: 12 },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: c.ink, fontSize: 14, fontWeight: '700' },
+  passport: { borderRadius: 30, backgroundColor: c.white, padding: 20, gap: 6, marginTop: 18, ...soft },
+  emblem: { position: 'absolute', right: 12, top: -28, width: 84, height: 84, borderRadius: 46, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' },
   passportNumber: { position: 'absolute', right: 26, bottom: 4, fontSize: 120, lineHeight: 130, fontWeight: '700', color: c.lavender },
-  passportTitle: { color: c.ink, fontSize: 22, lineHeight: 28, fontWeight: '700' },
+  passportTitle: { color: c.ink, fontSize: 22, lineHeight: 29, fontWeight: '400' },
   stamps: { flexDirection: 'row', gap: 8, marginTop: 10 },
   passportStats: { flexDirection: 'row', gap: 26, marginTop: 12 },
-  next: { borderRadius: 30, borderWidth: 2.5, borderColor: c.ink, padding: 20, gap: 6, marginTop: 14 },
-  nextRim: { position: 'absolute', left: -20, bottom: -10, width: 240, height: 80, borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.3)' },
+  next: { borderRadius: 30, padding: 20, gap: 6, marginTop: 14 },
+  nextRim: { position: 'absolute', left: -40, bottom: -90, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(255,255,255,0.08)' },
   nextImage: { position: 'absolute', right: 6, top: -40, transform: [{ rotate: '-6deg' }] },
-  nextTitle: { color: c.white, fontSize: 22, fontWeight: '700' },
+  nextTitle: { color: c.white, fontSize: 24, fontWeight: '400' },
   nextMeta: { color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 4 },
   nextButton: { position: 'absolute', right: 14, bottom: 14 },
   section: { color: c.ink, fontSize: 16, fontWeight: '600', marginTop: 10 },
   savedRow: { marginHorizontal: -16, flexGrow: 0 }, savedList: { paddingHorizontal: 16, gap: 10 },
-  savedCard: { width: 106, borderRadius: 24, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, padding: 10, alignItems: 'center', gap: 4 },
+  savedCard: { width: 106, borderRadius: 24, backgroundColor: c.white, padding: 10, alignItems: 'center', gap: 4 },
   savedName: { color: c.ink, fontSize: 13, fontWeight: '600' },
   profileCard: { borderRadius: 28, backgroundColor: c.ink, padding: 18, gap: 12, marginTop: 6 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   editChip: { backgroundColor: c.lime, borderRadius: 14, paddingHorizontal: 12, height: 28, justifyContent: 'center' }, editChipText: { color: c.ink, fontSize: 12, fontWeight: '600' },
-  profileSummary: { color: c.white, fontSize: 19, lineHeight: 24, fontWeight: '700' },
+  profileSummary: { color: c.white, fontSize: 19, lineHeight: 25, fontWeight: '400' },
   levelChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 }, levelChip: { backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }, levelText: { color: c.white, fontSize: 11, fontWeight: '600' },
-  editPanel: { borderRadius: 24, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.line, padding: 16, gap: 11 },
+  editPanel: { borderRadius: 24, backgroundColor: c.white, padding: 16, gap: 11 },
   editHeading: { color: c.muted, fontSize: 10, fontWeight: '700', letterSpacing: 0.6, marginTop: 6 }, chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 }, disclaimer: { color: c.muted, fontSize: 11, lineHeight: 16 },
   stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, minWidth: 0, borderRadius: 18, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.white, paddingHorizontal: 14, paddingVertical: 12 },
-  statValue: { color: c.blue, fontSize: 24, lineHeight: 30, fontWeight: '700' }, statLabel: { color: c.muted, fontSize: 11, fontWeight: '600' },
-  tabs: { flexDirection: 'row', backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, borderRadius: 18, padding: 4, gap: 4 },
+  stat: { flex: 1, minWidth: 0, borderRadius: 18, backgroundColor: c.white, paddingHorizontal: 14, paddingVertical: 12 },
+  statValue: { color: c.blue, fontSize: 26, lineHeight: 32, fontWeight: '400' }, statLabel: { color: c.muted, fontSize: 11, fontWeight: '600' },
+  tabs: { flexDirection: 'row', backgroundColor: c.white, borderRadius: 18, padding: 4, gap: 4 },
   tab: { flex: 1, minWidth: 0, minHeight: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }, activeTab: { backgroundColor: c.ink }, tabText: { color: c.muted, fontSize: 13, fontWeight: '600' }, activeTabText: { color: c.white },
   list: { gap: 8, minHeight: 80 },
-  foodRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, padding: 10, paddingRight: 14 },
+  foodRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, backgroundColor: c.white, padding: 10, paddingRight: 14 },
   thumb: { width: 64, height: 56, borderRadius: 14, backgroundColor: c.cream, alignItems: 'center', justifyContent: 'center' },
   foodCopy: { flex: 1, minWidth: 0, gap: 3 }, foodName: { color: c.ink, fontSize: 15, fontWeight: '600' }, country: { color: c.muted, fontSize: 11 },
   match: { backgroundColor: c.lime, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }, matchText: { color: c.ink, fontSize: 12, fontWeight: '700' },
   empty: { minHeight: 88, justifyContent: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 20, borderWidth: 1.5, borderColor: c.line, borderStyle: 'dashed' }, emptyText: { color: c.ink, fontSize: 13, fontWeight: '500' }, link: { color: c.blue, fontSize: 12, fontWeight: '700' }, status: { color: c.muted, fontSize: 12, lineHeight: 18, paddingVertical: 4 },
-  reviewRow: { borderRadius: 20, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.line, padding: 14, gap: 6 }, reviewFood: { color: c.blue, fontSize: 10, fontWeight: '700', letterSpacing: 0.5 }, reviewQuote: { color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' }, reviewScore: { color: c.muted, fontSize: 11 },
+  reviewRow: { borderRadius: 20, backgroundColor: c.white, padding: 14, gap: 6 }, reviewFood: { color: c.blue, fontSize: 10, fontWeight: '700', letterSpacing: 0.5 }, reviewQuote: { color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' }, reviewScore: { color: c.muted, fontSize: 11 },
   about: { paddingVertical: 11, borderTopWidth: 1, borderTopColor: c.line, marginTop: 8 }, aboutTitle: { color: c.muted, fontSize: 10, fontWeight: '700', marginBottom: 4 }, aboutText: { color: c.ink, fontSize: 12 },
 });

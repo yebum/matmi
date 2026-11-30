@@ -7,7 +7,7 @@ import { familiarAnchor } from '../src/data/catalog/familiar';
 import { supportedFoods } from '../src/data/supportedFoods';
 import { normalizeMenuText } from '../src/features/recognition';
 import { useProfile } from '../src/store/ProfileContext';
-import { backgrounds, colors as c, countryCode } from '../src/theme';
+import { backgrounds, colors as c, countryCode, soft, softSmall } from '../src/theme';
 import { useAppSize } from '../src/components/ResponsiveShell';
 
 const countries = [
@@ -33,12 +33,12 @@ export default function Dishes() {
   }, [query, country, matchFor]);
   const label = countries.find(item => item.value === country)?.label ?? 'All';
   return <Screen nav="home" scroll bleed contentStyle={s.content}>
-    <View style={[s.band, backgrounds.blue]}>
+    <View style={s.band}>
       <View style={s.bandTop}>
         <IconButton icon="arrowLeft" label="Back" onPress={() => router.canGoBack() ? router.back() : router.push('/home')} />
-        <Icon name="sparkle" size={18} color={c.lime} />
+        <Icon name="sparkle" size={18} color={c.blue} />
       </View>
-      <Text style={[s.title, width < 360 && { fontSize: 22, lineHeight: 28 }, display]}>{supportedFoods.length} dishes,{'\n'}<Text style={{ color: c.lime }}>any way they’re written</Text></Text>
+      <Text style={[s.title, width < 360 && { fontSize: 22, lineHeight: 28 }, display]}>{supportedFoods.length} dishes,{'\n'}<Text style={{ color: c.blue }}>any way they’re written</Text></Text>
       <View style={s.search}>
         <Icon name="search" size={18} color={c.ink} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Phở Bò, pho bo, 쌀국수…" placeholderTextColor={c.muted} style={s.input} accessibilityLabel="Search dishes" autoCorrect={false} />
@@ -46,7 +46,7 @@ export default function Dishes() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.plateRow} contentContainerStyle={s.plates}>
         {countries.map(item => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: country === item.value }} onPress={() => setCountry(item.value)} style={s.plateItem}>
           <CountryPlate country={item.value} code={item.code} selected={country === item.value} />
-          <Text style={[s.plateLabel, country === item.value && { color: c.white, fontWeight: '600' }]}>{item.label}</Text>
+          <Text style={[s.plateLabel, country === item.value && { color: c.ink, fontWeight: '600' }]}>{item.label}</Text>
         </Pressable>)}
       </ScrollView>
     </View>
@@ -66,23 +66,23 @@ export default function Dishes() {
 }
 const s = StyleSheet.create({
   content: { paddingHorizontal: 0, paddingTop: 0 },
-  band: { borderBottomLeftRadius: 40, borderBottomRightRadius: 40, paddingHorizontal: 22, paddingTop: 28, paddingBottom: 20, gap: 14 },
+  band: { paddingHorizontal: 22, paddingTop: 20, paddingBottom: 6, gap: 14 },
   bandTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { color: c.white, fontSize: 26, lineHeight: 32, fontWeight: '700' },
-  search: { height: 48, borderRadius: 24, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
+  title: { color: c.ink, fontSize: 28, lineHeight: 35, fontWeight: '400', letterSpacing: -0.3 },
+  search: { height: 50, borderRadius: 25, backgroundColor: c.white, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, ...softSmall },
   input: { flex: 1, height: 44, fontSize: 14, color: c.ink, outlineStyle: 'none' } as object,
   plateRow: { marginHorizontal: -22, flexGrow: 0 }, plates: { paddingHorizontal: 22, gap: 12 },
   plateItem: { alignItems: 'center', gap: 6 },
-  plateLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '500' },
+  plateLabel: { color: c.muted, fontSize: 11, fontWeight: '500' },
   listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 22, paddingTop: 22, paddingBottom: 52 },
   listTitle: { color: c.ink, fontSize: 16, fontWeight: '600' }, listHint: { color: c.muted, fontSize: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, columnGap: 12, rowGap: 56 },
-  card: { width: '47%', flexGrow: 1, minHeight: 178, borderRadius: 28, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, paddingHorizontal: 14, paddingTop: 54, paddingBottom: 14, gap: 3 },
+  card: { width: '47%', flexGrow: 1, minHeight: 178, borderRadius: 28, backgroundColor: c.white, ...soft, paddingHorizontal: 14, paddingTop: 54, paddingBottom: 14, gap: 3 },
   cardImage: { position: 'absolute', top: -44, alignSelf: 'center' },
-  big: { position: 'absolute', right: 8, top: 40, fontSize: 60, lineHeight: 64, fontWeight: '700', color: c.lavender, letterSpacing: -2 },
-  name: { color: c.ink, fontSize: 16, fontWeight: '600' },
+  big: { position: 'absolute', right: 8, top: 40, fontSize: 60, lineHeight: 64, fontWeight: '400', color: '#E4E8FF', letterSpacing: -2 },
+  name: { color: c.ink, fontSize: 16, fontWeight: '500' },
   sub: { color: c.muted, fontSize: 11 },
-  match: { alignSelf: 'flex-start', marginTop: 8, backgroundColor: c.lime, borderWidth: 1.2, borderColor: c.ink, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }, matchText: { color: c.ink, fontSize: 11, fontWeight: '600' },
+  match: { alignSelf: 'flex-start', marginTop: 8, backgroundColor: c.lime, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }, matchText: { color: c.ink, fontSize: 11, fontWeight: '600' },
   code: { position: 'absolute', right: 14, bottom: 16, color: c.muted, fontSize: 10, fontWeight: '600' },
   empty: { color: c.muted, fontSize: 13, textAlign: 'center', paddingVertical: 24, width: '100%' },
 });

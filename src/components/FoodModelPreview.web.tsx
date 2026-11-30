@@ -95,13 +95,13 @@ export function FoodModelPreview({ food, height = 330, compact = false }: { food
 
 const s = StyleSheet.create({
   stage: { width: '100%', overflow: 'hidden', borderBottomLeftRadius: 40, borderBottomRightRadius: 40, backgroundColor: c.lavender, backgroundImage: 'radial-gradient(90% 80% at 50% 58%, #FFFFFF 0%, #EEF0FF 62%)' } as object,
-  compactStage: { borderRadius: 0, backgroundColor: '#4F63F6', backgroundImage: 'linear-gradient(160deg, #6A79FF 0%, #2C37B5 100%)' } as object,
-  turntable: { position: 'absolute', left: '14%', right: '14%', bottom: '17%', height: 64, borderRadius: 200, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(79,99,246,0.45)' },
+  compactStage: { borderRadius: 0, backgroundColor: '#EEF1FF', backgroundImage: 'radial-gradient(80% 70% at 50% 55%, #FFFFFF 0%, #E4E8FF 70%)' } as object,
+  turntable: { position: 'absolute', left: '18%', right: '18%', bottom: '17%', height: 56, borderRadius: 200, backgroundColor: 'rgba(79,99,246,0.10)' },
   posterWrap: { position: 'absolute', left: 0, right: 0, top: 54, bottom: 40, alignItems: 'center', justifyContent: 'center' },
   poster: { width: '78%', height: '100%' },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 14, flexDirection: 'row', justifyContent: 'center', gap: 8 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: c.white, borderRadius: 13, paddingHorizontal: 10, height: 26 },
-  arPill: { backgroundColor: c.lime, borderWidth: 1.5, borderColor: c.ink },
+  arPill: { backgroundColor: c.lime },
   pillText: { color: c.blue, fontSize: 11, fontWeight: '600' },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });

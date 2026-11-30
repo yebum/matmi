@@ -23,12 +23,13 @@ Open the local URL shown by Expo. On Home, **Scan a menu** opens the in-app live
 
 ## UI refresh and backup
 
-The UI follows the Figma section “MATMI · UI Refresh v3 · Explorer × MATMI”: an Explorer-style card layout (3D dish popping out of the card, side cards peeking, big background number used for Taste Match, round “next” button) built on MATMI’s own identity — the logo, brand blue + lime, ink outlines from the logo line art, Poppins type, and the “≈ something you know” sticker (`src/data/catalog/familiar.ts`). Tokens and screen backgrounds are in `src/theme.ts`; shared controls (`LogoBadge`, `LimeArrowButton`, `Sticker`, `CountryPlate`) in `src/components/UI.tsx`.
+The UI follows the Figma section “MATMI · UI v5 · Clean”: MATMI blue + lime on a light canvas with no outlines. Depth comes from fills and soft blue-tinted shadows, headlines and big numbers are Regular weight, and each screen has one main action — a black pill with a lime arrow (`PrimaryButton`) or the bottom `ActionBar`. Dishes sit in round “liquid” frames (`liquidFor` in `src/theme.ts`), numbers sit on solid blue or lilac blocks, and every dish keeps its “≈ something you know” sticker (`src/data/catalog/familiar.ts`). The hero mark is the ramen-bowl emblem cropped from the MATMI logo (`LogoEmblem` in `src/components/MatmiLogo.tsx`). Tokens are in `src/theme.ts`; shared controls (`LogoBadge`, `ActionBar`, `LimeArrowButton`, `Sticker`, `CountryPlate`) in `src/components/UI.tsx`.
 
 The previous UI is preserved:
 
 - git tag `matmi-ui-v0-backup` and branch `legacy-ui` (commit `5b2e6d2`) — the original UI
 - git tag `matmi-ui-v1-backup` (commit `d4b7721`) — the v1 cream refresh with 60-dish OCR, before the v3 redesign
+- git tag `matmi-ui-v3-backup` (commit `3e51ee7`) — the v3 “Explorer × MATMI” blue/ink-outline UI with the responsive shell, before v5
 - a frozen static copy at <https://matmi-legacy.vercel.app> (Vercel project `matmi-legacy`, built from that tag)
 
 To roll production back, either promote the old deployment in Vercel (**matmi → Deployments → the 2026-10-01 production deployment → Promote**), or restore the code: `git revert --no-edit <refresh-merge-commit>` (or `git checkout matmi-ui-v0-backup -- . && git commit`) and push to `master`.

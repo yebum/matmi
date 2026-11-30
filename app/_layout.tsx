@@ -12,7 +12,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getEle
   link.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap';
   document.head.appendChild(link);
   const style = document.createElement('style');
-  style.textContent = `html,body{background:${colors.lavender};overscroll-behavior:none}body,input,textarea,button,div[dir="auto"],span[dir="auto"]{font-family:Poppins,system-ui,-apple-system,"Segoe UI",sans-serif}`;
+  style.textContent = `html,body{background:${colors.canvas};overscroll-behavior:none}body,input,textarea,button,div[dir="auto"],span[dir="auto"]{font-family:Poppins,system-ui,-apple-system,"Segoe UI",sans-serif}`;
   document.head.appendChild(style);
 }
 
