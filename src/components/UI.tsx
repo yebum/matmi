@@ -17,10 +17,10 @@ export function Screen({ children, nav, scroll = true, contentStyle, dark = fals
     {nav && <FloatingBottomNav active={nav} />}
   </View>;
 }
-export function PrimaryButton({ title, onPress, light = false, icon, tone = 'blue' }: { title: string; onPress: () => void; light?: boolean; icon?: IconName; tone?: 'blue' | 'lime' | 'ink' }) {
+export function PrimaryButton({ title, onPress, light = false, icon, tone = 'lime' }: { title: string; onPress: () => void; light?: boolean; icon?: IconName; tone?: 'blue' | 'lime' | 'ink' }) {
   const bg = light ? c.white : tone === 'lime' ? c.lime : tone === 'ink' ? c.ink : c.blue;
   const fg = light || tone === 'lime' ? c.ink : c.white;
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.primaryButton, { backgroundColor: bg }, pressed && s.pressed]}>{icon && <Icon name={icon} size={16} color={fg} />}<Text style={[s.primaryText, { color: fg }]}>{title}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.primaryButton, { backgroundColor: bg }, tone === 'lime' && !light && s.inkRim, pressed && s.pressed]}>{icon && <Icon name={icon} size={16} color={fg} />}<Text style={[s.primaryText, { color: fg }]}>{title}</Text></Pressable>;
 }
 export function SecondaryButton({ title, onPress, icon }: { title: string; onPress: () => void; icon?: IconName }) {
   return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.secondaryButton, pressed && s.pressed]}>{icon && <Icon name={icon} size={15} color={c.ink} />}<Text style={s.secondaryText}>{title}</Text></Pressable>;
@@ -31,7 +31,7 @@ export function IconButton({ icon, label, onPress, tone = 'white', filled = fals
   </Pressable>;
 }
 export function PageHeader({ title, onBack, action }: { title: string; onBack: () => void; action?: ReactNode }) {
-  return <View style={s.header}><View style={s.headerLeft}><IconButton icon="back" label="Back" onPress={onBack} /><Text style={s.headerTitle}>{title}</Text></View>{action}</View>;
+  return <View style={s.header}><View style={s.headerLeft}><IconButton icon="arrowLeft" label="Back" onPress={onBack} /><Text style={s.headerTitle}>{title}</Text></View>{action}</View>;
 }
 export function SetupProgress({ step }: { step: 1 | 2 }) {
   return <><View style={s.progress}><View style={[s.progressFill, { width: step === 1 ? 48 : 96 }]} /></View><Text style={s.step}>STEP {step} OF 2</Text></>;
@@ -98,18 +98,19 @@ const s = StyleSheet.create({
   screen: { flex: 1, minHeight: 0, backgroundColor: c.cream, maxWidth: 430, width: '100%', alignSelf: 'center' },
   body: { flex: 1, minHeight: 0 }, content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20 }, scrollContent: { flexGrow: 1 },
   pressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
+  inkRim: { borderWidth: 2.5, borderColor: c.ink },
   primaryButton: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, backgroundColor: c.blue, width: '100%' }, primaryText: { color: c.white, fontSize: 16, fontWeight: '600' },
   secondaryButton: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.white, width: '100%' }, secondaryText: { color: c.ink, fontSize: 15, fontWeight: '600' },
   header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   roundButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' },
   glassButton: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 0 },
-  headerTitle: { color: c.ink, fontSize: 16, fontWeight: '600' },
+  headerTitle: { color: c.ink, fontSize: 16, fontWeight: '600', fontFamily: 'Poppins, system-ui, sans-serif' },
   progress: { width: 96, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: 18, marginBottom: 18 }, progressFill: { height: 5, borderRadius: 3, backgroundColor: c.blue }, step: { color: c.blue, fontSize: 11, lineHeight: 13, fontWeight: '700', letterSpacing: 0.9, marginBottom: 18 },
   eyebrow: { fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0.9, textTransform: 'uppercase' },
   tag: { backgroundColor: c.white, borderRadius: 16, borderWidth: 1.5, borderColor: c.ink, height: 32, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' }, tagText: { fontSize: 12, color: c.ink, fontWeight: '600' },
   match: { minWidth: 52, height: 26, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 13 }, matchText: { color: c.ink, fontSize: 12, fontWeight: '700' },
-  foodCard: { borderRadius: 22, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.line, padding: 15 }, preferenceCard: { minHeight: 254, borderRadius: 26, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.line, paddingHorizontal: 18, paddingTop: 22, paddingBottom: 20 },
-  logoBadge: { height: 44, paddingHorizontal: 10, borderRadius: 22, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, justifyContent: 'center' },
+  foodCard: { borderRadius: 24, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, padding: 15 }, preferenceCard: { minHeight: 254, borderRadius: 26, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, paddingHorizontal: 18, paddingTop: 22, paddingBottom: 20 },
+  logoBadge: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 10, borderRadius: 22, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, justifyContent: 'center' },
   sticker: { alignSelf: 'flex-start', backgroundColor: c.lime, borderWidth: 1.5, borderColor: c.ink, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
   stickerText: { color: c.ink, fontSize: 12, fontWeight: '600' },
   navArea: { height: 84, alignItems: 'center', justifyContent: 'center' }, nav: { width: 236, height: 60, borderRadius: 30, padding: 6, backgroundColor: c.ink, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, navItem: { width: 64, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }, navActive: { backgroundColor: c.lime },

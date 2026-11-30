@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAppSize } from '../src/components/ResponsiveShell';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AllergenSelector } from '../src/components/AllergenSelector';
@@ -21,6 +22,7 @@ export default function MyMatmi() {
   const router = useRouter();
   const { profile, culture, setCulture, setSensitivity, toggleAllergen, toggleLike, toggleAvoid,
     triedFoodIds, myReviewIds, savedDishIds, matchFor } = useProfile();
+  const { width: appWidth } = useAppSize();
   const [tab, setTab] = useState<HistoryTab>(savedDishIds.length ? 'Saved' : 'Tried');
   const [editing, setEditing] = useState(false);
   const [reviews, setReviews] = useState<MyReview[]>([]);
@@ -58,6 +60,8 @@ export default function MyMatmi() {
   const empty = (text: string, cta: string, onPress: () => void) => <View style={s.empty}><Text style={s.emptyText}>{text}</Text><Pressable accessibilityRole="button" onPress={onPress}><Text style={s.link}>{cta}</Text></Pressable></View>;
 
   const triedCountries = new Set(foodsFor(triedFoodIds).map(food => food.country));
+  // Five stamps must fit the passport card on a 320 px phone: card padding 20, screen padding 16, gaps 8.
+  const stampSize = Math.min(50, Math.floor((appWidth - 32 - 40 - 4 * 8) / 5));
   const passportCountries = ['South Korea', 'Vietnam', 'Thailand', 'Indonesia', 'Hungary'];
   // Next stop: the best-matching dish from a food culture not tasted yet (or any untried dish once all five are stamped).
   const untried = supportedFoods.filter(food => !triedFoodIds.includes(food.id));
@@ -73,7 +77,7 @@ export default function MyMatmi() {
       <Text style={[s.passportNumber, display]}>{triedCountries.size}</Text>
       <Eyebrow>Food passport</Eyebrow>
       <Text style={[s.passportTitle, display]}>{triedCountries.size} of 5 food{'\n'}cultures tasted</Text>
-      <View style={s.stamps}>{passportCountries.map(country => <CountryPlate key={country} country={country} code={countryCode[country]} size={50} faded={!triedCountries.has(country)} />)}</View>
+      <View style={s.stamps}>{passportCountries.map(country => <CountryPlate key={country} country={country} code={countryCode[country]} size={stampSize} faded={!triedCountries.has(country)} />)}</View>
       <View style={s.passportStats}>
         {[[metrics.foodsTried, 'Tried'], [savedDishIds.length, 'Saved'], [metrics.reviewsShared, 'Reviews']].map(([value, label]) => <View key={label}><Text style={[s.statValue, display]}>{value}</Text><Text style={s.statLabel}>{label}</Text></View>)}
       </View>
@@ -133,7 +137,7 @@ const s = StyleSheet.create({
   title: { color: c.ink, fontSize: 30, lineHeight: 32, fontWeight: '800', letterSpacing: -0.9 }, subtitle: { color: c.muted, fontSize: 12 },
   avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: c.lime, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: c.ink, fontSize: 14, fontWeight: '700' },
   passport: { borderRadius: 34, backgroundColor: c.white, borderWidth: 2.5, borderColor: c.ink, padding: 20, gap: 6, marginTop: 18 },
-  emblem: { position: 'absolute', right: 14, top: -30, width: 92, height: 92, borderRadius: 46, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' },
+  emblem: { position: 'absolute', right: 12, top: -28, width: 84, height: 84, borderRadius: 46, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' },
   passportNumber: { position: 'absolute', right: 26, bottom: 4, fontSize: 120, lineHeight: 130, fontWeight: '700', color: c.lavender },
   passportTitle: { color: c.ink, fontSize: 22, lineHeight: 28, fontWeight: '700' },
   stamps: { flexDirection: 'row', gap: 8, marginTop: 10 },

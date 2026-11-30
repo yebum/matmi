@@ -19,7 +19,7 @@ export default function ReviewFood() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const inFlight = useRef(false);
-  if (!food) return <Screen><PageHeader title="Share experience" onBack={() => router.back()} /><Text>Dish unavailable.</Text></Screen>;
+  if (!food) return <Screen tone="lavender"><PageHeader title="Share experience" onBack={() => router.back()} /><Text>Dish unavailable.</Text></Screen>;
   const update = <K extends keyof ReviewDraft>(key: K, value: ReviewDraft[K]) => { setDraft(current => ({ ...current, [key]: value })); setError(null); };
   const submit = async () => {
     if (inFlight.current) return;
@@ -37,7 +37,7 @@ export default function ReviewFood() {
       setError('Could not save your experience. Check your connection and try again. Your answers are still here.');
     } finally { inFlight.current = false; setSubmitting(false); }
   };
-  return <Screen scroll contentStyle={s.content}>
+  return <Screen tone="lavender" scroll contentStyle={s.content}>
     <PageHeader title="Share experience" onBack={() => router.back()} />
     <Text style={s.eyebrow}>COMMUNITY LENS · {food.name.toLocaleUpperCase()}</Text>
     <Text style={s.title}>{success ? 'Thanks for sharing.' : 'What did it feel like to you?'}</Text>

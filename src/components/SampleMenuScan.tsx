@@ -20,11 +20,14 @@ export const sampleMenu = [
 const START_MS = 700;
 const STEP_MS = 430;
 
+// Remember a finished read for this visit, so coming back from Food Lens doesn't replay the scan.
+let demoRead = false;
+
 type Props = { matchFor: (food: SupportedFood) => { score: number }; onOpen: (id: string) => void; culture: FoodCulture };
 
 export function SampleMenuScan({ matchFor, onOpen, culture }: Props) {
   const rows = useMemo(() => sampleMenu.map(row => ({ ...row, food: detectSupportedFoods(row.name)[0] as SupportedFood | undefined })), []);
-  const [revealed, setRevealed] = useState(0);
+  const [revealed, setRevealed] = useState(demoRead ? sampleMenu.length : 0);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [run, setRun] = useState(0);
   const [height, setHeight] = useState(0);
@@ -36,11 +39,12 @@ export function SampleMenuScan({ matchFor, onOpen, culture }: Props) {
   const activeFood = found.find(food => food.id === activeId);
 
   useEffect(() => {
+    if (run === 0 && demoRead) return;
     setRevealed(0); setActiveId(null);
     sweep.setValue(0);
     const loop = Animated.loop(Animated.timing(sweep, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.quad), useNativeDriver: false }));
     loop.start();
-    const timers = rows.map((_, index) => setTimeout(() => setRevealed(index + 1), START_MS + index * STEP_MS));
+    const timers = rows.map((_, index) => setTimeout(() => { setRevealed(index + 1); if (index === rows.length - 1) demoRead = true; }, START_MS + index * STEP_MS));
     return () => { loop.stop(); timers.forEach(clearTimeout); };
   }, [run]);
 
@@ -69,7 +73,7 @@ export function SampleMenuScan({ matchFor, onOpen, culture }: Props) {
           const active = !!food && food.id === activeId;
           return <Pressable key={row.name} disabled={!food} accessibilityRole={food ? 'button' : undefined}
             accessibilityLabel={food ? `${food.name}, ${matchFor(food).score}% match` : undefined}
-            onPress={() => food && (active ? onOpen(food.id) : setActiveId(food.id))}
+            onPress={() => food && onOpen(food.id)}
             style={[s.row, index === rows.length - 1 && { borderBottomWidth: 0 }, active && s.rowActive, food && !active && s.rowFound]}>
             <View style={s.rowLead}><Text style={[s.rowName, index === rows.length - 1 && { color: '#9B9584' }]}>{row.name}</Text>
               {food && <View style={[s.tag, active && s.tagActive]}><Text style={[s.tagText, active && { color: c.ink }]}>{matchFor(food).score}%{active ? ' match' : ''}</Text></View>}</View>
@@ -82,7 +86,7 @@ export function SampleMenuScan({ matchFor, onOpen, culture }: Props) {
         })}
       </View>
       {!done && height > 0 && <Animated.View pointerEvents="none" style={[s.sweep, { top: lineY }]}><View style={s.sweepGlow} /><View style={s.sweepLine} /></Animated.View>}
-      <View style={s.status}><View style={[s.dot, done && { backgroundColor: c.lime }]} /><Text style={s.statusText}>{done ? 'Menu read · tap a dish' : 'Reading the menu…'}</Text></View>
+      <View style={s.status}><View style={[s.dot, done && { backgroundColor: c.lime }]} /><Text style={s.statusText}>{done ? 'Menu read · tap a dish to open it' : 'Reading the menu…'}</Text></View>
     </View>
     <View style={s.sheet}>
       <View style={s.sheetHeader}>
@@ -102,7 +106,7 @@ export function SampleMenuScan({ matchFor, onOpen, culture }: Props) {
 
 const s = StyleSheet.create({
   wrap: { flex: 1, minHeight: 0, gap: 10 },
-  viewport: { flex: 1, minHeight: 360, borderRadius: 32, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#211C17', backgroundImage: 'radial-gradient(120% 80% at 50% 30%, #3A342B, #16130F)' } as object,
+  viewport: { flex: 1, minHeight: 250, borderRadius: 32, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#211C17', backgroundImage: 'radial-gradient(120% 80% at 50% 30%, #3A342B, #16130F)' } as object,
   menu: { width: 290, backgroundColor: c.paper, borderRadius: 6, paddingHorizontal: 22, paddingTop: 24, paddingBottom: 14, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 22, shadowOffset: { width: 0, height: 18 } },
   menuTitle: { color: '#2A2620', fontSize: 21, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
   menuSub: { color: '#8A8474', fontSize: 10, letterSpacing: 2, textAlign: 'center', marginTop: 4, marginBottom: 12 },

@@ -149,7 +149,7 @@ export default function LiveScanner() {
   const active = displayed.find(item => item.foodId === activeId);
   const activeFood = active && getSupportedFood(active.foodId);
   const guide = viewport.width && viewport.height ? scanGuide(viewport.width, viewport.height) : null;
-  const openDetail = (id: string) => router.push({ pathname: '/food/[id]', params: { id } });
+  const openDetail = (id: string) => router.push({ pathname: '/food/[id]', params: demoMode ? { id, from: 'demo' } : { id } });
   const markerPosition = (box: Box) => ({ left: clamp(box.x, 6, Math.max(6, viewport.width - 130)),
     top: clamp(box.y + box.height + 5, 6, Math.max(6, viewport.height - 40)) });
   const activeLayout = active && scannerOverlayLayout(active.screenBox, viewport.width, viewport.height);
@@ -170,7 +170,8 @@ export default function LiveScanner() {
       {photoMode && selectedImage ? <Image source={{ uri: selectedImage.uri }} resizeMode="contain" style={s.preview} accessibilityLabel="Selected menu image" /> : <>
         <video ref={videoRef} autoPlay muted playsInline aria-label="Live menu camera" style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'none', display: 'block' }} />
         {cameraState === 'ready' && guide && <View pointerEvents="none" style={[s.guide, { left: guide.x, top: guide.y, width: guide.width, height: guide.height }]} />}
-        {cameraState !== 'ready' && <View style={s.cameraMessage}><Text style={s.cameraMessageText}>{cameraMessage}</Text></View>}
+        {cameraState !== 'ready' && <View style={s.cameraMessage}><Text style={s.cameraMessageText}>{cameraMessage}</Text>
+          {cameraState !== 'starting' && <Pressable accessibilityRole="button" onPress={() => setDemoMode(true)} style={s.demoFallback}><Text numberOfLines={1} style={s.demoFallbackText}>Try the sample menu instead</Text></Pressable>}</View>}
         {cameraState === 'ready' && displayed.filter(item => item.foodId !== activeId).map(item => {
           const food = getSupportedFood(item.foodId);
           if (!food) return null;
@@ -218,6 +219,8 @@ const s = StyleSheet.create({
   preview: { width: '100%', height: '100%' }, guide: { position: 'absolute', borderWidth: 2, borderColor: c.lime, borderRadius: 18 },
   cameraMessage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', padding: 24 },
   cameraMessageText: { color: c.white, textAlign: 'center', fontSize: 14, lineHeight: 20 },
+  demoFallback: { alignSelf: 'center', flexShrink: 0, minWidth: 236, alignItems: 'center', marginTop: 16, height: 46, borderRadius: 23, backgroundColor: c.lime, borderWidth: 2, borderColor: c.ink, justifyContent: 'center', paddingHorizontal: 18 },
+  demoFallbackText: { color: c.ink, fontSize: 14, fontWeight: '600' },
   marker: { position: 'absolute', minWidth: 120, maxWidth: 190, minHeight: 30, borderRadius: 12, backgroundColor: 'rgba(25,25,30,0.85)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 5 },
   markerText: { color: c.white, fontSize: 11, fontWeight: '700', textAlign: 'center' },
   activeOverlay: { position: 'absolute', alignItems: 'center' },

@@ -8,6 +8,7 @@ import { supportedFoods } from '../src/data/supportedFoods';
 import { normalizeMenuText } from '../src/features/recognition';
 import { useProfile } from '../src/store/ProfileContext';
 import { backgrounds, colors as c, countryCode } from '../src/theme';
+import { useAppSize } from '../src/components/ResponsiveShell';
 
 const countries = [
   { value: 'All', label: 'All', code: 'ALL' },
@@ -19,6 +20,7 @@ const countries = [
 export default function Dishes() {
   const router = useRouter();
   const { matchFor, culture } = useProfile();
+  const { width } = useAppSize();
   const [query, setQuery] = useState('');
   const [country, setCountry] = useState<(typeof countries)[number]['value']>('All');
   const list = useMemo(() => {
@@ -36,7 +38,7 @@ export default function Dishes() {
         <IconButton icon="arrowLeft" label="Back" onPress={() => router.canGoBack() ? router.back() : router.push('/home')} />
         <Icon name="sparkle" size={18} color={c.lime} />
       </View>
-      <Text style={[s.title, display]}>{supportedFoods.length} dishes,{'\n'}<Text style={{ color: c.lime }}>any way they’re written</Text></Text>
+      <Text style={[s.title, width < 360 && { fontSize: 22, lineHeight: 28 }, display]}>{supportedFoods.length} dishes,{'\n'}<Text style={{ color: c.lime }}>any way they’re written</Text></Text>
       <View style={s.search}>
         <Icon name="search" size={18} color={c.ink} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Phở Bò, pho bo, 쌀국수…" placeholderTextColor={c.muted} style={s.input} accessibilityLabel="Search dishes" autoCorrect={false} />

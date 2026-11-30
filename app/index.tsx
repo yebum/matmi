@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAppSize } from '../src/components/ResponsiveShell';
 import { Icon } from '../src/components/Icons';
 import { MatmiLogo } from '../src/components/MatmiLogo';
 import { DishImage, Screen, Sticker, display } from '../src/components/UI';
@@ -17,27 +18,31 @@ const orbit = [
 
 export default function Welcome() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width, height } = useAppSize();
   const { onboardingCompleted, culture } = useProfile();
   const w = Math.min(430, width);
-  const stage = Math.round(Math.min(440, w * 1.12));
-  const disc = Math.round(w * 0.6);
+  const compact = w < 360 || height < 700;
+  // Keep the call to action above the fold on short phones: the stage gives way first.
+  const stage = Math.round(Math.min(440, w * 1.12, height * (compact ? 0.42 : 0.5)));
+  const disc = Math.round(Math.min(w * 0.6, stage * 0.62));
   return <Screen tone="blue" contentStyle={s.root}>
     <View>
       <View style={[s.stage, { height: stage }]}>
         <View pointerEvents="none" style={[s.rim, { width: w + 60, height: w + 60, left: -30 - 16, top: 0 }]} />
-        <View style={[s.disc, { width: disc, height: disc, borderRadius: disc, left: (w - 32 - disc) / 2, top: stage * 0.06 }]}><MatmiLogo size={disc * 0.66} /></View>
+        <View style={[s.disc, { width: disc, height: disc, borderRadius: disc, left: (w - 32 - disc) / 2, top: stage * 0.04 }]}><MatmiLogo size={disc * 0.66} /></View>
         <View style={{ position: 'absolute', right: 18, top: 30 }}><Icon name="sparkle" size={20} color={c.lime} /></View>
-        {orbit.map(item => {
+        {(compact ? orbit.slice(0, 2) : orbit).map((item, index) => {
           const food = getSupportedFood(item.id);
           if (!food) return null;
-          return <View key={item.id} style={[s.chip, { left: (w - 32) * item.x, top: stage * item.y - 22, transform: [{ rotate: item.rotate }] }]}>
+          // Two chips on short/narrow phones, pinned to opposite edges so they never overlap.
+          const place = compact ? (index === 0 ? { left: 0, top: stage * 0.62 - 22 } : { right: 0, top: stage * 0.8 - 22 }) : { left: Math.max(0, Math.min((w - 32) * item.x, w - 32 - 200)), top: stage * item.y - 22 };
+          return <View key={item.id} style={[s.chip, place, { transform: [{ rotate: item.rotate }] }]}>
             <DishImage id={food.id} width={44} height={32} />
             <View><Text style={s.chipName}>{food.name}</Text><Text style={s.chipLike}>≈ {familiarAnchor(food.id, culture, food.subtitle)}</Text></View>
           </View>;
         })}
       </View>
-      <Text style={[s.title, display]}>Unfamiliar food,{'\n'}made <Text style={{ color: c.lime }}>familiar.</Text></Text>
+      <Text style={[s.title, compact && s.titleCompact, display]}>Unfamiliar food,{'\n'}made <Text style={{ color: c.lime }}>familiar.</Text></Text>
       <Text style={s.lead}>Point your camera at a menu. MATMI explains each dish through foods you already know.</Text>
     </View>
     <View style={s.actions}>
@@ -56,6 +61,7 @@ const s = StyleSheet.create({
   chip: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.white, borderWidth: 2, borderColor: c.ink, borderRadius: 18, paddingLeft: 6, paddingRight: 12, paddingVertical: 5 },
   chipName: { color: c.ink, fontSize: 12, fontWeight: '600' }, chipLike: { color: c.blue, fontSize: 10, fontWeight: '600' },
   title: { color: c.white, fontSize: 34, lineHeight: 41, fontWeight: '700', marginTop: 6, paddingHorizontal: 8 },
+  titleCompact: { fontSize: 27, lineHeight: 33 },
   lead: { color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 21, marginTop: 10, paddingHorizontal: 8, maxWidth: 360 },
   actions: { gap: 10, paddingTop: 22, paddingHorizontal: 4 },
   primary: { height: 56, borderRadius: 28, backgroundColor: c.lime, borderWidth: 2.5, borderColor: c.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, primaryText: { color: c.ink, fontSize: 16, fontWeight: '600' },

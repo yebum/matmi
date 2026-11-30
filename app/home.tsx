@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useAppSize } from '../src/components/ResponsiveShell';
 import { Icon } from '../src/components/Icons';
 import { DishImage, LimeArrowButton, LogoBadge, Screen, Sticker, display } from '../src/components/UI';
 import { familiarAnchor } from '../src/data/catalog/familiar';
@@ -26,9 +27,9 @@ function Backdrop({ width }: { width: number }) {
 
 export default function Home() {
   const router = useRouter();
-  const { width: windowWidth } = useWindowDimensions();
-  const width = Math.min(430, windowWidth);
-  const { culture, matchFor } = useProfile();
+  const { width } = useAppSize();
+  const compact = width < 360;
+  const { culture, matchFor, onboardingCompleted } = useProfile();
   const code = foodCultures.find(item => item.value === culture)?.code ?? 'KR';
   const ranked = useMemo(() => [...supportedFoods].sort((a, b) => matchFor(b).score - matchFor(a).score).slice(0, 12), [matchFor]);
   const [active, setActive] = useState(0);
@@ -45,11 +46,15 @@ export default function Home() {
       <View style={s.brand}><LogoBadge /><Text style={s.tagline}>Taste The World</Text></View>
       <Pressable accessibilityRole="button" accessibilityLabel="Open My MATMI" onPress={() => router.push('/profile')} style={s.avatar}><Text style={s.avatarText}>{code}</Text></Pressable>
     </View>
-    <Text style={[s.title, display]}>Unfamiliar food,{'\n'}made <Text style={{ color: c.lime }}>familiar.</Text></Text>
-    <View style={s.actions}>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/scanner')} style={({ pressed }) => [s.scan, pressed && s.pressed]}><Icon name="camera" size={16} color={c.ink} /><Text style={s.scanText}>Scan a menu</Text></Pressable>
-      <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/scanner', params: { mode: 'demo' } })} style={({ pressed }) => [s.sample, pressed && s.pressed]}><Icon name="play" size={12} color={c.white} /><Text style={s.sampleText}>Sample menu</Text></Pressable>
+    <Text style={[s.title, compact && s.titleCompact, display]}>Unfamiliar food,{'\n'}made <Text style={{ color: c.lime }}>familiar.</Text></Text>
+    <View style={[s.actions, compact && { gap: 8 }]}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/scanner')} style={({ pressed }) => [s.scan, compact && s.pillCompact, pressed && s.pressed]}><Icon name="camera" size={16} color={c.ink} /><Text style={s.scanText}>Scan a menu</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/scanner', params: { mode: 'demo' } })} style={({ pressed }) => [s.sample, compact && s.pillCompact, pressed && s.pressed]}><Icon name="play" size={12} color={c.white} /><Text style={s.sampleText}>Sample menu</Text></Pressable>
     </View>
+    {!onboardingCompleted && <Pressable accessibilityRole="button" onPress={() => router.push('/culture')} style={({ pressed }) => [s.nudge, pressed && s.pressed]}>
+      <View style={s.nudgeDot}><Icon name="sparkle" size={14} color={c.ink} /></View>
+      <Text style={s.nudgeText}><Text style={{ fontWeight: '600' }}>Scores use a default taste.</Text> Set yours in 30 seconds →</Text>
+    </Pressable>}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32}
       snapToInterval={CARD + GAP} decelerationRate="fast" style={[s.carousel, { scrollSnapType: 'x mandatory' } as object]}
       contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingTop: 96 }}>
@@ -85,7 +90,12 @@ const s = StyleSheet.create({
   tagline: { color: c.lime, fontSize: 12, fontWeight: '500' },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.lime, borderWidth: 2, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: c.ink, fontSize: 13, fontWeight: '700' },
   title: { color: c.white, fontSize: 33, lineHeight: 40, fontWeight: '700', paddingHorizontal: 24, marginTop: 30 },
-  actions: { flexDirection: 'row', gap: 10, paddingHorizontal: 24, marginTop: 18 },
+  titleCompact: { fontSize: 27, lineHeight: 33, marginTop: 22 },
+  pillCompact: { paddingHorizontal: 12, height: 40 },
+  nudge: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 24, marginTop: 14, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)' },
+  nudgeDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: c.lime, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center' },
+  nudgeText: { flex: 1, color: c.white, fontSize: 12, lineHeight: 17 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 24, marginTop: 18 },
   scan: { height: 44, borderRadius: 22, backgroundColor: c.lime, borderWidth: 2, borderColor: c.ink, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 }, scanText: { color: c.ink, fontSize: 13, fontWeight: '600' },
   sample: { height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 }, sampleText: { color: c.white, fontSize: 13, fontWeight: '600' },
   carousel: { flexGrow: 0, marginTop: 4 },

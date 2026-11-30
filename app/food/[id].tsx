@@ -16,9 +16,10 @@ const comfortKeys = ['spicy', 'rich', 'strongAroma'] as const;
 
 export default function FoodDetail() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const fromDemo = from === 'demo';
   const dish = getSupportedFood(id);
-  const { culture, profile, saveDishToTry, setSelectedDishId, savedDishIds, triedFoodIds, markFoodTried, matchFor } = useProfile();
+  const { culture, profile, saveDishToTry, setSelectedDishId, savedDishIds, triedFoodIds, markFoodTried, matchFor, onboardingCompleted } = useProfile();
   useEffect(() => { if (dish) setSelectedDishId(dish.id); }, [dish?.id]);
   if (!dish) return <Screen><PageHeader title="Food Lens" onBack={() => router.back()} /><Text style={s.missing}>Dish unavailable.</Text></Screen>;
   const comparison = dish.comparisons[culture] ?? dish.comparisons.default;
@@ -29,10 +30,11 @@ export default function FoodDetail() {
   const cultureLabel = foodCultures.find(item => item.value === culture)?.value ?? culture;
   const fit = match.allergenConflicts.length ? 'Check allergens first' : match.score >= 75 ? 'Strong fit for you' : match.score >= 50 ? 'Worth a try' : 'Consider first';
   const tags = [...dish.tasteTags, ...dish.textureTags].slice(0, 4);
-  const back = () => router.canGoBack() ? router.back() : router.push('/home');
+  const back = () => router.canGoBack() ? router.back() : fromDemo ? router.push({ pathname: '/scanner', params: { mode: 'demo' } }) : router.push('/home');
   return <Screen nav="camera" scroll tone="lavender" contentStyle={s.content}>
     <View style={s.header}>
-      <IconButton icon="arrowLeft" label="Back" onPress={back} />
+      <IconButton icon="arrowLeft" label={fromDemo ? 'Back to the sample menu' : 'Back'} onPress={back} />
+      {fromDemo && <Pressable accessibilityRole="button" onPress={back} style={s.crumb}><Text style={s.crumbText}>Sample menu demo</Text></Pressable>}
       <IconButton icon="bookmark" label={saved ? 'Saved' : 'Save dish'} tone={saved ? 'lime' : 'white'} filled={saved} onPress={() => saveDishToTry(dish.id)} />
     </View>
     <View style={s.stage}>
@@ -84,6 +86,16 @@ export default function FoodDetail() {
         <View style={{ flex: 1, gap: 3 }}><Text style={s.ingredientsLabel}>Typical ingredients</Text><Text numberOfLines={1} style={s.ingredientsList}>{dish.ingredients.join(' · ')}</Text></View>
         <Icon name="chevron" size={16} />
       </Pressable>
+      {fromDemo && <View style={s.nextCard}>
+        <Eyebrow color={c.lime}>That’s the MATMI loop</Eyebrow>
+        <Text style={[s.nextTitle, display]}>Menu → dish → “≈ something you know”.</Text>
+        <Text style={s.nextBody}>{onboardingCompleted ? 'Now point your camera at a real menu, or open another dish from the sample.' : 'Scores here use a default taste. Set yours and every match updates.'}</Text>
+        <View style={s.nextActions}>
+          {!onboardingCompleted && <Pressable accessibilityRole="button" onPress={() => router.push('/culture')} style={[s.nextButton, s.nextPrimary]}><Text style={s.nextPrimaryText}>Set my taste · 30s</Text></Pressable>}
+          <Pressable accessibilityRole="button" onPress={back} style={[s.nextButton, onboardingCompleted && s.nextPrimary]}><Text style={onboardingCompleted ? s.nextPrimaryText : s.nextText}>Back to sample menu</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/dishes' as never)} style={s.nextButton}><Text style={s.nextText}>All 60 dishes</Text></Pressable>
+        </View>
+      </View>}
       <View style={s.tryButton}><PrimaryButton title={tried ? 'Added to your Food Journey' : 'I tried this'} icon="check" tone={tried ? 'lime' : 'blue'} onPress={() => markFoodTried(dish.id)} /></View>
     </View>
   </Screen>;
@@ -91,7 +103,15 @@ export default function FoodDetail() {
 const s = StyleSheet.create({
   content: { paddingHorizontal: 0, paddingTop: 4 },
   missing: { color: c.ink, marginTop: 20 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, zIndex: 2 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, zIndex: 2 },
+  crumb: { height: 32, borderRadius: 16, backgroundColor: c.white, borderWidth: 1.5, borderColor: c.ink, justifyContent: 'center', paddingHorizontal: 12 }, crumbText: { color: c.ink, fontSize: 12, fontWeight: '600' },
+  nextCard: { borderRadius: 28, backgroundColor: c.blue, borderWidth: 2.5, borderColor: c.ink, padding: 18, gap: 8, backgroundImage: 'linear-gradient(160deg, #6A79FF 0%, #2C37B5 100%)' } as object,
+  nextTitle: { color: c.white, fontSize: 19, lineHeight: 25, fontWeight: '700' },
+  nextBody: { color: 'rgba(255,255,255,0.82)', fontSize: 13, lineHeight: 19 },
+  nextActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  nextButton: { height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)', justifyContent: 'center', paddingHorizontal: 14 },
+  nextPrimary: { backgroundColor: c.lime, borderColor: c.ink, borderWidth: 2 },
+  nextText: { color: c.white, fontSize: 13, fontWeight: '600' }, nextPrimaryText: { color: c.ink, fontSize: 13, fontWeight: '600' },
   stage: { height: 200, alignItems: 'center', justifyContent: 'flex-end', zIndex: 1 },
   rim: { position: 'absolute', left: -20, right: -20, bottom: 10, height: 110, borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(79,99,246,0.3)' },
   steam: { position: 'absolute', left: 70, top: 6 },
